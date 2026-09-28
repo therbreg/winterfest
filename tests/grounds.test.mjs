@@ -9,6 +9,13 @@ test('Grünschnitt is accepted by the main view switcher',()=>{
  assert.ok(valid,'main view allowlist exists');
  assert.ok(JSON.parse(valid[1]).includes('grounds'));
 });
+test('Grounds page renders the purchased motorsenses and current machine workflow',()=>{
+ const ui=readFileSync(new URL('../js/hub-ui.mjs',import.meta.url),'utf8');
+ assert.match(ui,/const keys=\['grounds_machines','grounds_motorsenses','grounds_fuel'/);
+ assert.match(ui,/2 eigene Motorsensen/);
+ assert.match(ui,/nur den Schlegelmäher bei Schwamborn zurückgeben/);
+ assert.doesNotMatch(ui,/2–3 Freischneider|gemieteten Freischneidern|AS 901 und zwei Trimmer/);
+});
 test('Grounds initialization preserves existing rows, is repeatable, and never restores deletions after migration',()=>{
  const old={grounds_machines:{planned:470,actual:430,note:'Angebot bestätigt',status:'Reserviert',extra:true},other:{planned:50}};
  const before=structuredClone(old),patch=groundsSeedPatch(old,null);
