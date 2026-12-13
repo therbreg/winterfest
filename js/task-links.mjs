@@ -1,3 +1,4 @@
+import {revisedDates} from './calendar.mjs';
 export const views = {assets:'Ausstattung',shopping:'Einkauf',budget:'Kosten',tentleads:'Zeltanfragen',food:'Verpflegung',grounds:'Grünschnitt',helpers:'Helfer',timeline:'Ablauf'};
 
 // Stable IDs only. Categories already referenced by customTasks retain their indices.
@@ -83,6 +84,11 @@ export function withPlanDefaults(phases,data){
  const result={...data};
  for(const phase of phases)for(const category of phase.categories)for(const t of category.tasks){
   const row=data[t.id]||{};
+  // Legacy auto-generated dates must not mask a newer schedule. Keep user overrides.
+  if(t.id in revisedDates && row.updatedBy==='Projektprüfung 13.12.2026' && !row.done && row.status!=='done' && !row.deleted && row.due!==t.due){
+   result[t.id]={...row};
+   delete result[t.id].due;
+  }
   if(t.done && row.done==null && !row.status)result[t.id]={...row,done:true,status:'done'};
  }
  return result;

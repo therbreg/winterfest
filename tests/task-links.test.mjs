@@ -64,3 +64,11 @@ test('Actual completion month wins over the deadline and appointments stay in or
  const kitchen=['winter_clay_transport','food_inventory','food_equipment_plan','food_equipment_buy'].map(id=>byId.get(id).due);
  assert.deepEqual(kitchen,['2027-03-10','2027-03-17','2027-03-24','2027-03-31']);
 });
+
+test('Revised planning dates supersede only legacy defaults without changing persisted history',()=>{
+ const state={food_inventory:{due:'2027-03-31',updatedBy:'Projektprüfung 13.12.2026'},food_equipment_plan:{due:'2027-03-25',updatedBy:'Helfer'}};
+ const rows=taskModel(buildProjectPlan(state),state);
+ assert.equal(rows.find(t=>t.key==='food_inventory').due,'2027-03-17');
+ assert.equal(rows.find(t=>t.key==='food_equipment_plan').due,'2027-03-25');
+ assert.equal(state.food_inventory.due,'2027-03-31');
+});
