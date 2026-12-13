@@ -2,7 +2,7 @@ import {hasModernProject} from './migration-policy.mjs';
 // Shared planning content; operational state stays in the existing Firebase collections.
 export const GROUNDS_CATEGORY = 'Gelände & Grünschnitt';
 export const GROUNDS_FRAME = 1500;
-export const FIRST_CUT_RESERVE = 450;
+export const FIRST_CUT_RESERVE = 276;
 const task = (id,text,timing,hint,sections,prio='prio-1',meta={}) => {
   const {checklistVersion,...fields}=meta;
   return {id:`grounds_${id}`,text,timing,hint,sections:sections.map(([title,items],si)=>({title,items:items.map((text,ii)=>({id:`${checklistVersion||''}s${si}_i${ii}`,text}))})),prio,...fields};
@@ -12,10 +12,10 @@ export const groundsTasks = [
   task('transport','Transportzusage final klären','Erledigt','GEKLÄRT · Zugfahrzeug, Fahrer und Montagsrückgabe zugesagt',[
     ['Zusage',['Zugfahrzeug und Fahrer sind verbindlich zugesagt','Der Freund begleitet die Rückgabe am Montag']]
   ],'prio-1',{area:'Logistik',planStatus:'geklärt',status:'done',done:true,note:'Geeigneter Anhänger, Zurrgurte und Benzinkanister sind vorhanden. Zugfahrzeug, Fahrer und gemeinsame Montagsrückgabe sind bestätigt.',checklistVersion:'v6_'}),
-  task('machines','Schwamborn-Reservierung anpassen','Sofort','Nur AS 901 für zwei Tage bestätigen',[
-    ['Reservierung anpassen',['Zwei Trimmer aus der Schwamborn-Reservierung streichen','Nur AS 901 für Samstagmorgen bis Montagmorgen bestätigen und bei Abholung Kraftstoffbedarf klären','Einhell GC-BC 25/1 I AS und GC-BC 52 I AS sind gekauft','2-Takt-Öl und Ersatzfäden sind gekauft','Vor dem Einsatz 1:40-Kraftstoffgemisch vorbereiten']],
+  task('machines','Schwamborn-Reservierung anpassen','Sofort','AS 901 für einen Tag reservieren',[
+    ['Reservierung anpassen',['Zwei Trimmer aus der Schwamborn-Reservierung streichen','Nur AS 901 für einen Tag bestätigen und bei Abholung Kraftstoffbedarf klären','Einhell GC-BC 25/1 I AS und GC-BC 52 I AS sind gekauft','2-Takt-Öl und Ersatzfäden sind gekauft','Vor dem Einsatz 1:40-Kraftstoffgemisch vorbereiten']],
     ['Bei Übergabe',['Nur den AS 901 prüfen und Rückgaberegelung klären','Bedienung, Kraftstoffart, Tankfüllung und sichtbare Vorschäden prüfen']]
-  ],'prio-1',{checklistVersion:'v7_',note:'Nur der AS 901 bleibt als Mietgerät. Planwert rund 300 € brutto für zwei Tage. Die beiden Motorsensen wurden gekauft.'}),
+  ],'prio-1',{checklistVersion:'v7_',note:'Nur der AS 901 bleibt als Mietgerät. 126 € für einen ganzen Tag. Die beiden Motorsensen wurden gekauft.'}),
   task('ppe','PSA-Abfrage bei allen Helfern durchführen','Erledigt','Helferbedarf geklärt · keine zusätzlichen Wünsche gemeldet',[
     ['Bei allen Helfern abfragen',['Feste Schuhe','Arbeitshandschuhe','Lange robuste Arbeitskleidung','Regenkleidung nach Wetterlage','Fehlende Ausrüstung rechtzeitig für die Einkaufsliste melden']]
   ],'prio-1',{checklistVersion:'v7_',status:'done',done:true,note:'Zusätzliche Gruppen-PSA wurde abgefragt; es wurde kein zusätzlicher Bedarf gemeldet. Eigene Arbeitshandschuhe sind gekauft.'}),
@@ -51,11 +51,11 @@ export const groundsTasks = [
     ['Schnittgut und Abschluss',['Schnittgut in wenigen Haufen außerhalb der Nutzungsflächen grob nach Grünmaterial, Gestrüpp und Holz trennen; keinen Häcksler einplanen','Maschinen grob reinigen, Werkzeug einsammeln, Fortschritt fotografieren und Restaufwand für Sonntag bewerten']]
   ],'prio-1',{checklistVersion:'v5_'}),
   task('sunday','Grünschnitt / Nacharbeit Sonntag','Sonntag ab ca. 09:00 Uhr','Variante nach Samstagergebnis wählen',[
-    ['Flexibler Ablauf',['Variante A: Restflächen und Ränder nacharbeiten, Schnittgut konzentrieren, kontrollieren und bei Zeit Vermessung / 3D-Fotos beginnen','Variante B: zweiter voller Grünschnitttag; Vermessung und 3D-Aufnahme auf separaten Termin verschieben','Zwischen 16:00 und 17:00 Uhr auslaufen lassen','Maschinen gründlich reinigen, kontrollieren, Zubehör sammeln und für Montag verladefertig machen']]
+    ['Flexibler Ablauf',['Variante A: Restflächen und Ränder nacharbeiten, Schnittgut konzentrieren, kontrollieren und bei Zeit Vermessung / 3D-Fotos beginnen','Variante B: Nacharbeiten nur mit eigenen Geräten; Vermessung und 3D-Aufnahme auf separaten Termin verschieben','Zwischen 16:00 und 17:00 Uhr auslaufen lassen','Eigene Geräte reinigen und Zubehör sammeln. Rückgabe des Mietgeräts gemäß Vereinbarung.']]
   ],'prio-1',{checklistVersion:'v5_'}),
-  task('monday','Schlegelmäher zurückgeben','Montag direkt zur Öffnung','Kurz vor 08:00 Uhr bei Schwamborn',[
-    ['Vorbereiten',['Auf der Arbeit für Montagmorgen verbindlich Freiraum schaffen','Rückgabe gemeinsam mit dem zugesagten Freund durchführen']],
-    ['Rückgabe',['Bereits Sonntag gereinigten und vollständig verladefertigen AS 901 zurückbringen','Rückgabe- und Tankregelung einhalten','Keine Reinigung oder größere Organisation auf Montagmorgen verschieben']]
+  task('monday','Schlegelmäher zurückgeben','Zum vereinbarten Rückgabetermin','Rückgabezeit bei Schwamborn bestätigen',[
+    ['Vorbereiten',['Bei Montagsrückgabe auf der Arbeit Freiraum schaffen','Rückgabe gemeinsam mit dem zugesagten Freund durchführen']],
+    ['Rückgabe',['Gereinigten und verladefertigen AS 901 zurückbringen','Rückgabe- und Tankregelung einhalten','Keine Reinigung oder größere Organisation auf Montagmorgen verschieben']]
   ],'prio-1',{checklistVersion:'v7_'}),
   task('review','Flächen nach Grünschnitt beurteilen','Nach Abschluss des Wochenendes','Geländeplan erst danach finalisieren',[
     ['Dokumentieren und prüfen',['Gelände fotografisch dokumentieren und offene Nacharbeiten festhalten','Eventfläche, Campingfläche, Eingang, Laufwege und Lagerbereiche beurteilen','6 × 6 m Baldachinposition, weitere Pavillons und Turnierflächen prüfen','Küche / Essbereich, Sanitärposition, Ritualfläche und Questbereiche prüfen','Geländeplan anhand der Ergebnisse aktualisieren']]
@@ -91,7 +91,7 @@ export const groundsMilestones=[['Januar / Februar 2027 · Termin offen',['first
 
 const cost=(item,min,max,type,status,next,note,source='noch offen')=>({area:GROUNDS_CATEGORY,item,planned:max,actual:0,rangeMin:min,rangeMax:max,type,status,next,note,source,qty:'',due:''});
 export const groundsAssets={
-  grounds_machines:cost('Grünschnitt · Schlegelmäher-Miete Schwamborn',300,300,'Mieten','Reservierung wird angepasst','Zwei Trimmer aus der Reservierung streichen und nur AS 901 für zwei Tage bestätigen lassen.','Nur der AS 901 bleibt als Mietgerät. Planwert rund 300 EUR brutto für zwei Tage. Die beiden Motorsensen wurden gekauft.','Schwamborn Kommunal-, Land- und Gartentechnik GmbH'),
+  grounds_machines:cost('Grünschnitt · Schlegelmäher-Miete Schwamborn',126,126,'Mieten','Zu reservieren','Zwei Trimmer aus der Reservierung streichen und AS 901 für einen Tag reservieren.','Nur der AS 901 bleibt als Mietgerät. 126 EUR für einen ganzen Tag. Die beiden Motorsensen wurden gekauft.','Schwamborn Kommunal-, Land- und Gartentechnik GmbH'),
   grounds_motorsenses:{...cost('Grünschnitt · zwei Motorsensen + Zubehör (toom)',364.24,364.24,'Kaufen','Gekauft','Gekaufte Geräte und Zubehör für den Einsatz vorbereiten','Ist-Kosten ohne Rabatt: GC-BC 25/1 I AS 134,99 EUR + GC-BC 52 I AS 194,99 EUR + Oregon 2-Takt-Öl 11,99 EUR + Ninja-Faden 2,0 mm 4,49 EUR + Ninja-Faden 2,4 mm 4,79 EUR + Gärtnerhandschuhe grün/grau Gr. 10 12,99 EUR = 364,24 EUR. Eine mögliche spätere Rabatterstattung ist noch nicht eingerechnet.','toom Baumarkt Troisdorf'),actual:364.24,qty:'2 Motorsensen + Öl + 2 Ersatzfäden + 1 Paar Handschuhe'},
   grounds_fuel:cost('Grünschnitt · Kraftstoff',30,50,'Verbrauch','Geplant','Kraftstoffart und Bedarf bei Abholung klären','Benzinkanister vorhanden. Ausreichend Kraftstoff für Samstag und Sonntag besorgen; Tankregelung beachten.'),
   grounds_transport:cost('Grünschnitt · Transport',0,0,'Mieten','Geklärt','Transport und gemeinsame Montagsrückgabe wie zugesagt durchführen','Privater Anhänger, Zugfahrzeug, Fahrer und gemeinsame Rückgabe am Montag sind zugesagt. Keine Mietkosten eingeplant; Kraftstoff oder kleine Beteiligung bei Bedarf innerhalb des Rahmens.'),
@@ -123,4 +123,4 @@ export function groundsSeedPatch(existing,version){
 export async function ensureGroundsPlan({get,ref,update,db,dbPath}){if(await hasModernProject({get,ref,db,dbPath}))return;const [assets,version]=await Promise.all([get(ref(db,dbPath('assets'))),get(ref(db,dbPath('assetMeta/groundsPlanVersion')))]);const patch=groundsSeedPatch(assets.val(),version.val());if(Object.keys(patch).length)await update(ref(db,dbPath('')),patch);}
 export const legacyFirstCutRange=Object.entries(groundsAssets).filter(([key])=>['grounds_machines','grounds_motorsenses','grounds_fuel','grounds_shopping','grounds_food'].includes(key)).reduce((sum,[,row])=>({min:sum.min+row.rangeMin,max:sum.max+row.rangeMax}),{min:0,max:0});
 
-export const firstCutRange={min:450,max:450};
+export const firstCutRange={min:276,max:276};

@@ -1,3 +1,4 @@
+import {customPhase} from './calendar.mjs';
 import {customDisplay,withPlanDefaults} from './task-links.mjs';
 import {layoutDeadline} from './project-plan.mjs';
 // Read-only projections. Existing Firebase keys and records remain authoritative.
@@ -6,7 +7,7 @@ export const CAP = 5000;
 export const completeAsset = row => ['Vorhanden', 'Gekauft', 'Erledigt', 'Geklärt'].includes(row.status);
 export const doneTask = row => row.done === true || row.status === 'done';
 export const records = data => Object.entries(data || {}).filter(([, row]) => row && typeof row === 'object').map(([key, row]) => ({...row, key}));
-export const activeAssets = data => records(data).filter(row => Number(row.actual)>0 || !row.archived && row.status !== 'Fallback' && row.status !== 'Optional' && row.budgetClass !== 'optional' && row.key !== 'spirit' && !/vendera|mittelalter-zelt.*baldachin/i.test([row.item, row.source].join(' '))).map(row => row.archived || ['Fallback','Optional','Verworfen'].includes(row.status) || row.budgetClass==='optional' ? {...row,planned:Number(row.actual)||0} : row);
+export const activeAssets = data => records(data).filter(row=>!row.includedIn).filter(row => Number(row.actual)>0 || !row.archived && row.status !== 'Fallback' && row.status !== 'Optional' && row.budgetClass !== 'optional' && row.key !== 'spirit' && !/vendera|mittelalter-zelt.*baldachin/i.test([row.item, row.source].join(' '))).map(row => row.archived || ['Fallback','Optional','Verworfen'].includes(row.status) || row.budgetClass==='optional' ? {...row,planned:Number(row.actual)||0} : row);
 export const optionalAssets = data => records(data).filter(row => !row.archived && (row.status === 'Optional' || row.budgetClass === 'optional'));
 export function budgetSummary(data) {
   const rows = activeAssets(data);
@@ -29,7 +30,7 @@ export function taskModel(phases, state = {}, custom = {}) {
   }
   for (const row of records(custom)) {
     const key = `custom_${row.key}`;
-    if (!state[key]?.deleted) tasks.push({...customDisplay(row), ...state[key], key});
+    if (!state[key]?.deleted) tasks.push({...customDisplay(row), ...state[key], phaseId:customPhase(row,state[key]), key});
   }
   return tasks.map(t=>t.key==='plan2_lageplan_final'?{...t,due:layoutDeadline(state)}:t);
 }

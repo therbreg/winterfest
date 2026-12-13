@@ -22,6 +22,7 @@ import {replaceEventPlan} from "./js/event-plan.mjs";
 import {integrateGrounds, ensureGroundsPlan, GROUNDS_CATEGORY, GROUNDS_FRAME, FIRST_CUT_RESERVE, firstCutRange} from "./js/grounds-plan.mjs";
 import {ensureProjectReview} from "./js/project-review.mjs";
 import {hasModernProject} from "./js/migration-policy.mjs";
+import {customPhase,completionDate,phaseFor,historicTitles} from './js/calendar.mjs';
 import {views,taskViews,shoppingReview,customDisplay,withPlanDefaults,pastCompletions} from './js/task-links.mjs';
 import {buildProjectPlan, layoutDeadline} from "./js/project-plan.mjs";
 import {renderWinterAudit} from "./js/winter-audit.mjs";
@@ -1207,7 +1208,7 @@ function renderBudget(data) {
   if (!frame) { frame=document.createElement('article'); frame.id='groundsBudgetFrame'; frame.className='mini-card'; list.before(frame); }
   const groundsPlanned=grounds.reduce((s,i)=>s+Number(i.planned||0),0);
   const groundsActual=grounds.reduce((s,i)=>s+Number(i.actual||0),0);
-  frame.innerHTML=`<div><span class="doc-cat">${esc(GROUNDS_CATEGORY)} · Teilbudget</span><h3>Gelände-Orientierungsrahmen ${fmtMoney(GROUNDS_FRAME)}</h3><p><strong>Gesamtobergrenze des Festes: ${fmtMoney(BUDGET_CAP)}.</strong> Geplante Einzelkosten dieses Teilbereichs: <strong>${fmtMoney(groundsPlanned)}</strong> · Tatsächlich ausgegeben: <strong>${fmtMoney(groundsActual)}</strong> · Verbleibender Gelände-Rahmen: <strong>${fmtMoney(GROUNDS_FRAME-groundsPlanned)}</strong></p><p>Erster Grünschnitt Januar/Februar 2027: 450 € Restplan (Miete 300 €, Kraftstoff/Transport 50 €, Verpflegung 100 €). Zweiter Schnitt 27.05.: 15 €; Mai-Verpflegung separat insgesamt 180 €.</p><p>Die gekauften Freischneider (364,24 €) sind bereits bezahlt und keine weitere Miete. Sanitärlösung und zusätzlicher Fehlbedarf bleiben offen.</p><button class="doc-open" data-go="grounds">Grünschnitt-Einsatzplan öffnen ↗</button></div>`;
+  frame.innerHTML=`<div><span class="doc-cat">${esc(GROUNDS_CATEGORY)} · Teilbudget</span><h3>Gelände-Orientierungsrahmen ${fmtMoney(GROUNDS_FRAME)}</h3><p><strong>Gesamtobergrenze des Festes: ${fmtMoney(BUDGET_CAP)}.</strong> Geplante Einzelkosten dieses Teilbereichs: <strong>${fmtMoney(groundsPlanned)}</strong> · Tatsächlich ausgegeben: <strong>${fmtMoney(groundsActual)}</strong> · Verbleibender Gelände-Rahmen: <strong>${fmtMoney(GROUNDS_FRAME-groundsPlanned)}</strong></p><p>Erster Grünschnitt Januar/Februar 2027: 276 € Restplan (Miete 126 €, Kraftstoff/Transport 50 €, Verpflegung 100 €). Zweiter Schnitt 27.05.: 15 €; Mai-Verpflegung separat insgesamt 180 €.</p><p>Die gekauften Freischneider (364,24 €) sind bereits bezahlt und keine weitere Miete. Entleerungspreis und zusätzlicher Fehlbedarf bleiben offen.</p><button class="doc-open" data-go="grounds">Grünschnitt-Einsatzplan öffnen ↗</button></div>`;
   renderWinterAudit(list, {assets:window._assets,budget:data,tasks:window._taskData,customTasks:window._customTasks,pins:window._pins}, PHASES_DATA);
   const items = Object.entries(data || {}).filter(([,value])=>{const text=[value?.title,value?.note].join(" ").toLowerCase();return !value?.archived&&!text.includes("vendera")&&!(text.includes("mittelalter")&&text.includes("zelt")&&text.includes("miet"));}).map(([key,value])=>({key,...value})).sort((a,b)=>(b.ts||0)-(a.ts||0));
   const assetItems = Object.entries(window._assets || {}).filter(([,value])=>!value?.archived).map(([key,value])=>({key,...value}));
@@ -1576,6 +1577,7 @@ function populateCustomTaskForm() {
   const phaseSel = document.getElementById("newTaskPhase");
   if (!phaseSel) return;
   phaseSel.innerHTML = PHASES_DATA.map(p => `<option value="${esc(p.id)}">${esc(p.label)} · ${esc(p.title)}</option>`).join("");
+  phaseSel.value=phaseFor(new Date().toISOString().slice(0,10));
   refreshCustomTaskCategoryOptions();
 }
 window.refreshCustomTaskCategoryOptions = refreshCustomTaskCategoryOptions;
@@ -2033,8 +2035,8 @@ window.APP = {
     const patch = {};
     patch[`customTasks/${customId}`] = {
       text:`Nachfassen / klären: ${String(lead.name || "Zeltoption").slice(0,160)}`,
-      phaseId:"phase2",
-      categoryIndex:1,
+      phaseId:phaseFor(lead.followUp||new Date().toISOString().slice(0,10)),
+      categoryIndex:0,
       prio:"prio-2",
       tag:"Zelte",
       by:currentUser,
@@ -2105,6 +2107,7 @@ window.APP = {
 };
 
 function buildUI() {
+  PHASES_DATA.splice(0,PHASES_DATA.length,...buildProjectPlan(window._taskData));
   const container = document.getElementById("mainContainer");
   const prioLabel = {"prio-1":"MUSS","prio-2":"SOLL","prio-3":"BONUS"};
   if (!container) return;
@@ -2141,8 +2144,8 @@ function buildUI() {
       Object.entries(window._customTasks || {})
         .map(([customId, value]) => ({customId, ...customDisplay(value)}))
         .filter(task => {
-          if (task.phaseId !== phase.id) return false;
-          const rawIndex = Number(task.categoryIndex || 0);
+          if (customPhase(task,window._taskData["custom_"+task.customId]) !== phase.id) return false;
+          const rawIndex = phase.id===task.phaseId ? Number(task.categoryIndex || 0) : -1;
           const normalizedIndex = Number.isFinite(rawIndex) && rawIndex >= 0 && rawIndex < phase.categories.length ? rawIndex : phase.categories.findIndex(c=>c.title.includes("Freie Zusatzaufgaben"));
           return normalizedIndex === ci;
         })
@@ -2185,7 +2188,8 @@ function buildUI() {
           last.draggable = false;
           const cat = document.createElement("div");
           cat.className = "done-task-category";
-          cat.textContent = item.categoryTitle;
+          const finished=completionDate(window._taskData[item.key]);
+          cat.textContent = [item.categoryTitle,finished&&((finished<'2026-08-01'?'Vorarbeit · ':'')+dateStr(finished))].filter(Boolean).join(" · ");
           last.insertBefore(cat, last.querySelector(".task-details"));
         }
       });
@@ -2205,17 +2209,19 @@ function buildUI() {
   });
   const activeKeys=new Set([...container.querySelectorAll('.task[data-key]')].map(el=>el.dataset.key));
   const historyRows=pastCompletions(window._taskData,activeKeys);
-  if(historyRows.length){
+  for(const phase of PHASES_DATA){
+    const records=historyRows.filter(([,row])=>(phaseFor(completionDate(row))||'phase1')===phase.id);
+    if(!records.length)continue;
     const archive=document.createElement('details');
     archive.className='linked-tasks';
-    archive.innerHTML='<summary>Frühere Erledigungsvermerke · '+historyRows.length+'</summary>'+
+    archive.innerHTML='<summary>Frühere Erledigungsvermerke · '+records.length+'</summary>'+
       '<p>Aus früheren Planständen. Mehrere Einträge können dieselbe Aufgabe betreffen. Sie zählen nicht zum aktuellen Fortschritt.</p>';
-    for(const [key,row] of historyRows){
+    for(const [key,row] of records){
       const line=document.createElement('p');
-      line.textContent=[row.text||row.title||key,LEGACY_TASK_MIGRATIONS[key],row.by,row.at&&ts2str(row.at)].filter(Boolean).join(' · ');
+      line.textContent=[completionDate(row)<"2026-08-01"?"Vorarbeit":"",row.text||row.title||historicTitles[key]||key,row.by,row.at&&ts2str(row.at)].filter(Boolean).join(' · ');
       archive.append(line);
     }
-    container.append(archive);
+    document.getElementById(phase.id).append(archive);
   }
   applyTaskState();
 }
@@ -2229,6 +2235,14 @@ document.addEventListener("DOMContentLoaded",async()=>{
   else window.APP.showName();
   populateCustomTaskForm();
   buildUI();
+  const nav=document.querySelector('.task-phase-nav');
+  for(const p of PHASES_DATA){
+    const button=document.createElement('button');
+    button.className='pni';
+    button.innerHTML='<span class="pm">'+esc(p.short)+'</span>'+esc(p.title);
+    button.onclick=()=>window.APP.scrollTo(p.id);
+    nav.append(button);
+  }
   initHub(PHASES_DATA, window.APP);
   const requestedView = new URLSearchParams(location.search).get("view");
   window.APP.switchView(requestedView || localStorage.getItem("wf_view") || "overview", false);
@@ -2754,16 +2768,7 @@ footer{text-align:center;padding:2rem;border-top:1px solid var(--rule);font-fami
     </div>
   </section>
 
-  <nav class="phase-nav task-phase-nav orga-view" data-view="tasks">
-    <div class="pni" onclick="APP.scrollTo('phase1')"><span class="pm">Aug–Sep</span>Planung</div>
-    <div class="pni" onclick="APP.scrollTo('phase2')"><span class="pm">Okt–Dez</span>Bestand</div>
-    <div class="pni" onclick="APP.scrollTo('phase3')"><span class="pm">Jan</span>Entscheiden</div>
-    <div class="pni" onclick="APP.scrollTo('phase4')"><span class="pm">Feb–Mär</span>Tests</div>
-    <div class="pni" onclick="APP.scrollTo('phase5')"><span class="pm">Apr</span>Gesamtprobe</div>
-    <div class="pni" onclick="APP.scrollTo('phase6')"><span class="pm">Mai</span>Finalisieren</div>
-    <div class="pni" onclick="APP.scrollTo('phase7')"><span class="pm">27.–28.5.</span>Aufbau</div>
-    <div class="pni" onclick="APP.scrollTo('phase8')"><span class="pm">29.5.</span>Eventtag</div>
-  </nav>
+  <nav class="phase-nav task-phase-nav orga-view" data-view="tasks"></nav>
 
   <section class="hub-section orga-view" data-view="pins" id="pins">
     <div class="hub-head"><div><p class="progress-title">Angepinnte Infos</p><p class="documents-subtitle">Für Deadlines, aktuelle Hauptfokusse, Warnungen und feste Hinweise.</p></div></div>

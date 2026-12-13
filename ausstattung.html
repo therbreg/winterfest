@@ -1226,7 +1226,7 @@ let quickFilter="";
 function render(){
   const rows=Object.entries(assets).filter(([key,v])=>{
     const text=[v?.item,v?.source].join(" ").toLowerCase();
-    return (!v?.archived||num(v.actual)>0)&&key!=="spirit"&&!text.includes("vendera")&&!(text.includes("mittelalter-zelt")&&text.includes("baldachin"));
+    return (!v?.archived||num(v.actual)>0)&&!v.includedIn&&!text.includes("vendera")&&!(text.includes("mittelalter-zelt")&&text.includes("baldachin"));
   }).map(([key,v])=>({
     key,
     ...v
@@ -1538,11 +1538,11 @@ document.getElementById("stats").addEventListener("click",event=>{
 document.getElementById("reset").onclick=()=>{quickFilter="";["search","filterArea","filterStatus","filterType"].forEach(id=>document.getElementById(id).value="");render();};
 
 if(new URLSearchParams(location.search).get('embedded')!=='1'){
- const plan=buildProjectPlan(),state={};
+ const state={};
  for(const name of ['tasks','customTasks','helpers']){
   onValue(ref(db,dbPath(name)),snap=>{
    state[name]=snap.val()||{};
-   if(state.tasks&&state.customTasks)renderPanel(document.getElementById('stats'),'assets',taskModel(plan,state.tasks,state.customTasks),state.helpers);
+   if(state.tasks&&state.customTasks)renderPanel(document.getElementById('stats'),'assets',taskModel(buildProjectPlan(state.tasks),state.tasks,state.customTasks),state.helpers);
   });
  }
 }

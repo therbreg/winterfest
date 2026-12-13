@@ -13,28 +13,28 @@ test('Grounds page renders the purchased motorsenses and current machine workflo
  const ui=readFileSync(new URL('../js/hub-ui.mjs',import.meta.url),'utf8');
  assert.match(ui,/const keys=\['grounds_machines','grounds_motorsenses','grounds_fuel'/);
  assert.match(ui,/2 eigene Motorsensen/);
- assert.match(ui,/nur den Schlegelmäher bei Schwamborn zurückgeben/);
+ assert.match(ui,/ein ganzer Tag für 126 €/);
  assert.doesNotMatch(ui,/2–3 Freischneider|gemieteten Freischneidern|AS 901 und zwei Trimmer/);
 });
 test('Grounds initialization preserves existing rows, is repeatable, and never restores deletions after migration',()=>{
  const old={grounds_machines:{planned:470,actual:430,note:'Angebot bestätigt',status:'Reserviert',extra:true},other:{planned:50}};
  const before=structuredClone(old),patch=groundsSeedPatch(old,null);
  assert.deepEqual(old,before);assert.equal(patch['assets/grounds_machines'],undefined);
- assert.equal(patch['assets/grounds_machines/planned'],300);
+ assert.equal(patch['assets/grounds_machines/planned'],126);
  assert.equal(patch['assets/grounds_machines/actual'],0);
- assert.equal(patch['assets/grounds_machines/status'],'Reservierung wird angepasst');
+ assert.equal(patch['assets/grounds_machines/status'],'Zu reservieren');
  assert.equal(patch['assets/grounds_motorsenses'].actual,364.24);
  assert.equal(patch['assets/grounds_fuel'].planned,50);
  assert.equal(patch['assets/grounds_transport'].planned,0);
- assert.equal(groundsSeedPatch({grounds_machines:{status:'Angebot vorhanden'}},null)['assets/grounds_machines/status'],'Reservierung wird angepasst');
+ assert.equal(groundsSeedPatch({grounds_machines:{status:'Angebot vorhanden'}},null)['assets/grounds_machines/status'],'Zu reservieren');
  assert.deepEqual(groundsSeedPatch({},GROUNDS_VERSION),{});
 });
 test('Budget counts single necessary costs; frames are not costs',()=>{
  const summary=budgetSummary(groundsAssets);
- assert.equal(summary.planned,1414.24);assert.equal(summary.actual,364.24);assert.equal(summary.unpriced,1);
+ assert.equal(summary.planned,1240.24);assert.equal(summary.actual,364.24);assert.equal(summary.unpriced,1);
  const cut=Object.entries(groundsAssets).filter(([key])=>!['grounds_sanitary','grounds_care'].includes(key)).map(([,row])=>row);
- assert.equal(cut.reduce((n,r)=>n+r.rangeMin,0),814.24);assert.equal(cut.reduce((n,r)=>n+r.rangeMax,0),914.24);
- assert.deepEqual(firstCutRange,{min:450,max:450});
+ assert.equal(cut.reduce((n,r)=>n+r.rangeMin,0),640.24);assert.equal(cut.reduce((n,r)=>n+r.rangeMax,0),740.24);
+ assert.deepEqual(firstCutRange,{min:276,max:276});
  assert.equal(groundsAssets.grounds_sanitary.status,'Zu reservieren');
 });
 test('Ground tasks are distributed by their actual dates without changing existing categories',()=>{

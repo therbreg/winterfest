@@ -50,3 +50,17 @@ test('History excludes deleted records and current completions',()=>{
  const records={old:{done:true},active:{status:'done'},deleted:{deleted:true,done:true},pending:{status:'open'}};
  assert.deepEqual(pastCompletions(records,new Set(['active'])),[['old',records.old]]);
 });
+
+test('Actual completion month wins over the deadline and appointments stay in order',()=>{
+ const phases=buildProjectPlan({grounds_transport:{done:true,at:Date.parse('2026-09-20T08:00Z')}});
+ const byId=new Map(phases.flatMap(p=>p.categories.flatMap(c=>c.tasks.map(t=>[t.id,{...t,phase:p.id}]))));
+ assert.equal(byId.get('grounds_transport').phase,'phase1');
+ assert.equal(byId.get('review_free_material').phase,'phase3');
+ assert.equal(byId.get('grounds_machines').phase,'phase3');
+ assert.equal(byId.get('send_invitations_rsvp').due,'2027-03-15');
+ assert.equal(byId.get('guest_deadline').due,'2027-04-15');
+ assert.equal(byId.get('coord_count').due,'2027-04-25');
+ assert.equal(byId.get('coord_camp').due,'2027-04-30');
+ const kitchen=['winter_clay_transport','food_inventory','food_equipment_plan','food_equipment_buy'].map(id=>byId.get(id).due);
+ assert.deepEqual(kitchen,['2027-03-10','2027-03-17','2027-03-24','2027-03-31']);
+});

@@ -32,14 +32,14 @@ test('Monthly tasks retain unique identities and chronological, resolvable depen
  const all=buildProjectPlan().flatMap(p=>p.categories.flatMap(c=>c.tasks.map(t=>({...t,phase:p.id}))));
  const byId=new Map(all.map(t=>[t.id,t]));assert.equal(byId.size,all.length);
  for(const t of all)for(const id of t.dependencies||[]){assert.ok(byId.has(id),`${t.id}: ${id}`);if(t.due&&byId.get(id).due)assert.ok(byId.get(id).due<=t.due,`${t.id} precedes ${id}`);}
- assert.equal(byId.get('winter_runensteine').phase,'phase1');assert.equal(byId.get('winter_fotopranger').phase,'phase2');
+ assert.equal(byId.get('winter_runensteine').phase,'phase2');assert.equal(byId.get('winter_fotopranger').phase,'phase3');
  assert.equal(byId.get('grounds_second_cut').due,'2027-05-27');assert.equal(byId.get('grounds_first_cut').due,'');
  assert.equal(byId.get('food_fire_test').phase,'phase5');assert.equal(byId.get('plan2_abbau_material').due,'2027-05-30');
  assert.ok(!byId.get('winter_offen_12').dependencies.includes('grounds_first_cut'));
 });
-test('Layout deadline follows actual survey date, including late survey, and respects explicit manual override',()=>{
+test('Layout deadline follows actual survey date, capped at March 15, with earlier manual deadlines',()=>{
  assert.equal(layoutDeadline({}),'2027-03-15');
  assert.equal(layoutDeadline({grounds_measure:{done:true,at:Date.parse('2027-02-20T12:00Z')}}),'2027-03-06');
- assert.equal(layoutDeadline({grounds_measure:{done:true,at:Date.parse('2027-03-20T12:00Z')}}),'2027-04-03');
+ assert.equal(layoutDeadline({grounds_measure:{done:true,at:Date.parse('2027-03-20T12:00Z')}}),'2027-03-15');
  assert.equal(layoutDeadline({plan2_lageplan_final:{due:'2027-03-10',updatedBy:'Helfer'}}),'2027-03-10');
 });

@@ -1,3 +1,4 @@
+import {calendarPlan,updateSchedule} from './calendar.mjs';
 import {followUps} from './task-links.mjs';
 // Authoritative monthly view. Stable ids connect every revision to Firebase history.
 import {EVENT_PHASES} from './event-plan.mjs';
@@ -17,6 +18,15 @@ export const MONTHS=[
 ];
 const extra=(id,text,phase,due,dependencies=[],budgetKeys=[])=>({id,text,phase,due,dependencies,budgetKeys,prio:'prio-1',planStatus:'offen'});
 const additions=[
+ extra('crew_poll','Im Januar Freunde nach freien Terminen fragen und den ersten Grünschnitt für Januar oder Februar festlegen','phase3','2027-01-10'),
+ extra('table_linen','Naturfarbenen Stoff oder Leinen für Tischdecken und Reserve ausmessen und kaufen. Extra Schabrackenstoff für zweiten Pavillon prüfen','phase3','2027-01-31',[],['table_linen']),
+ extra('guest_deadline','Rückmeldeschluss · Zusagen, Übernachtungen, Frühstück und Unverträglichkeiten erfassen','phase5','2027-04-15',['send_invitations_rsvp']),
+ extra('food_needs','Fruktose und Gluten individuell mit den Gästen klären und passende Alternativen für alle Mahlzeiten abstimmen','phase5','2027-04-25',['guest_deadline']),
+ extra('food_breakfast_plan','Frühstück für etwa zehn Übernachtungsgäste planen und Einkauf ergänzen','phase5','2027-04-30',['coord_count','food_needs']),
+ extra('food_breakfast','Sonntagsfrühstück für Übernachtungsgäste vorbereiten, ausgeben und aufräumen','phase8','2027-05-30',['food_breakfast_plan']),
+ extra('food_grill','Kleine Grillstation neben dem Schmortopf betreuen und Grillaufsicht sicherstellen','phase8','2027-05-29',['review_kitchen_setup']),
+ extra('dixi_finish','Vorhandene Kabine nach Entleerung und Reinigung optisch herrichten','phase7','2027-05-28',['sanitary_delivery_check']),
+
  extra('review_wood_inventory','Holz, Latten, Seile, Beschläge und Tedox-Restmaterial inventarisieren','phase2','2027-01-10',[],['eingangstor','pfosten','kulissen_seile','reparaturkoffer']),
  extra('review_free_material','Kostenlose Holz- und Materialquellen abfragen; nur geeignete, bestätigte Bestände einplanen','phase2','2027-01-20',['review_wood_inventory']),
  extra('review_pillory_design','Fotopranger konstruieren: standfest, selbstständig zu öffnen, ohne Verriegelung','phase2','2027-01-20',['review_wood_inventory'],['fotopranger']),
@@ -24,7 +34,7 @@ const additions=[
  extra('review_schabracken_cutplan','Zuschnittplan für Schabracken einschließlich Säumen und Befestigung erstellen','phase2','2027-01-20',['review_schabracken_measure'],['schabracken']),
  extra('review_schabracken_buy','Vorläufig drei Packungen IKEA DITTE natur 905.858.32 beschaffen und vorwaschen','phase2','2027-01-31',['review_schabracken_cutplan'],['schabracken']),
  extra('review_schabracken_test','Schabracken am vorhandenen Pavillon probeweise montieren und Befestigung prüfen','phase3','2027-02-28',['winter_offen_12'],['schabracken']),
- extra('review_sanitary_ownership','Eigentümerzustimmung, Tankzustand, Kapazität und Zugang der vorhandenen Kabine prüfen','phase3','',['grounds_first_cut'],['grounds_sanitary']),
+ extra('review_sanitary_ownership','Tankzustand, Kabine und Zugang prüfen','phase3','',['grounds_first_cut'],['grounds_sanitary']),
  extra('review_access_survey','Zufahrtsbreite, Durchfahrtshöhe, Boden, Dixi-Abstand, Höhen, Rangieren, Materialtransport und Rettungszufahrt erfassen','phase3','',['grounds_first_cut']),
  extra('review_access_decision','Nach Vermessung über notwendige Erschließung entscheiden: Schotter, Fahrplatten oder Kabinenverlegung nur bei belegtem Bedarf','phase4','2027-03-15',['review_access_survey','grounds_measure'],['access_decision']),
  extra('review_anchor_design','Verankerung und Aussteifung aller Kulissen nach Lageplan und Bodenprüfung planen','phase4','2027-03-20',['plan2_lageplan_final','review_access_survey'],['pfosten','kulissen_seile','reparaturkoffer']),
@@ -70,10 +80,10 @@ const detail={
  entrance_measure:{dependencies:['grounds_first_cut']},
  layout_basisversorgung:{dependencies:['grounds_measure','review_access_survey']},
  deko_winter_layout:{dependencies:['grounds_measure']},ritual_location:{dependencies:['grounds_measure']},
- deko_material_plan:{text:'Geländespezifische Holz-, Seil- und Pfostenmengen nach Vermessung festlegen; Bestand und 260-€-Rahmen abgleichen',dependencies:['grounds_measure','plan2_lageplan_final','review_wood_inventory'],budgetKeys:['eingangstor','pfosten','kulissen_seile','reparaturkoffer','fotopranger']},
+ deko_material_plan:{text:'Geländespezifische Holz-, Seil- und Pfostenmengen nach Vermessung festlegen; Bestand und 260-€-Rahmen abgleichen',dependencies:['grounds_measure','plan2_lageplan_final','review_wood_inventory','review_free_material'],budgetKeys:['eingangstor','pfosten','kulissen_seile','reparaturkoffer','fotopranger']},
  entrance_design:{dependencies:['grounds_measure','plan2_lageplan_final']},
  entrance_build:{text:'Eingangstor und weitere Kulissen im März nach freigegebenem Lage- und Verankerungsplan bauen',dependencies:['entrance_design','review_anchor_design']},
- winter_fotopranger:{text:'Fotopranger im Januar bauen; unabhängig vom Grünschnitt',dependencies:['review_pillory_design','review_free_material']},
+ winter_fotopranger:{text:'Fotopranger im Januar bauen; unabhängig vom Grünschnitt',dependencies:['review_pillory_design']},
  winter_offen_12:{text:'Schabracken zuschneiden, säumen und Befestigungen herstellen; Januar/Februar unabhängig vom Grünschnitt',dependencies:['review_schabracken_buy'],budgetKeys:['schabracken'],note:'IKEA DITTE natur 905.858.32; drei Packungen vorläufig, Zuschnitt nach Pavillonmaß.'},
  winter_offen_9:{dependencies:['entrance_design','review_anchor_design']},
  winter_offen_10:{text:'Waldgeistschrein im März vorbereiten',dependencies:['ritual_location']},
@@ -94,7 +104,7 @@ const detail={
  milestone_production_complete:{due:'2027-05-09'},milestone_concept_freeze:{due:'2027-03-31'}
 };
 
-export function buildProjectPlan(){
+export function buildProjectPlan(state={}){
  const seed=structuredClone(EVENT_PHASES);integrateGrounds(seed);applyWinterTasks(seed);integrateFood(seed);
  const result=MONTHS.map(([id,title,subtitle])=>({id,title,subtitle,label:id.replace('phase','Phase '),categories:[],timeline:seed.find(p=>p.id===id)?.timeline||[]}));
  const defaultMap={phase1:'phase1',phase2:'phase1',phase3:'phase2',phase4:'phase4',phase5:'phase5',phase6:'phase6',phase7:'phase7',phase8:'phase8'};
@@ -119,14 +129,16 @@ export function buildProjectPlan(){
  // Dependency aliases refer to retained tasks, never to removed food or rental tasks.
  const alias={apr_kuecheninventur:'food_inventory',apr_mengenplanung:'food_quantities',plan2_essenskonzept:'food_menu_freeze'};
  for(const task of result.flatMap(p=>p.categories.flatMap(c=>c.tasks)))task.dependencies=[...new Set((task.dependencies||[]).map(id=>alias[id]||id))];
- return result;
+ updateSchedule(result.flatMap(p=>p.categories.flatMap(c=>c.tasks)));
+ return calendarPlan(result,state);
 }
 
 export function layoutDeadline(state={}){
  const manual=state.plan2_lageplan_final;
- if(manual?.due&&manual.updatedBy&&!/Projektprüfung|Projektstand|System/.test(manual.updatedBy))return manual.due;
+ const limit=manual?.due&&manual.due<'2027-03-15'?manual.due:'2027-03-15';
  const measure=state.grounds_measure;
- if(!(measure?.done||measure?.status==='done')||!Number.isFinite(Number(measure.at))||!Number(measure.at))return '2027-03-15';
+ if(!(measure?.done||measure?.status==='done')||!Number.isFinite(Number(measure.at))||!Number(measure.at))return limit;
  const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Number(measure.at)));
- return new Date(Date.parse(date+'T12:00:00Z')+14*86400000).toISOString().slice(0,10);
+ const due=new Date(Date.parse(date+'T12:00:00Z')+14*86400000).toISOString().slice(0,10);
+ return due<limit?due:limit;
 }

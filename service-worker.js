@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "winterfest-app-";
-const CACHE_NAME = `${CACHE_PREFIX}v22`;
+const CACHE_NAME = `${CACHE_PREFIX}v23`;
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -17,6 +17,7 @@ const APP_SHELL = [
   "./js/current-procurement-plan.mjs",
   "./js/winter-update.mjs",
   "./js/winter-audit.mjs",
+  "./js/calendar.mjs",
   "./js/project-plan.mjs",
   "./js/task-links.mjs",
   "./js/task-panel.mjs",

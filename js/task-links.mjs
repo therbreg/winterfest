@@ -45,6 +45,10 @@ export function taskViews(t){
  const set=new Set(t.areas||[]);
  if(['grounds_food','winter_clay_transport','coord_meals'].includes(id))set.add('helpers');
  if(['grounds_food','winter_clay_transport','food_equipment_buy','cooling_storage_plan','organize_water','review_kitchen_setup','buy_fire_supplies','setup_tableware','setup_hygiene_waste','review_free_material','review_wood_inventory'].includes(id))set.add('assets');
+ if(['crew_poll','food_breakfast','food_grill'].includes(id))set.add('helpers');
+ if(['crew_poll','review_free_material','dixi_finish'].includes(id))set.add('grounds');
+ if(['table_linen','dixi_finish'].includes(id))set.add('assets');
+ if(['food_needs','food_breakfast_plan','guest_deadline'].includes(id))set.add('food');
  if(t.helperKey)set.add('helpers');
  if(/kabine|Toilette|Entleerung|Dixi/i.test(labels)){set.add('grounds');set.add('assets');}
  if(/deko_|music_|fog_test|rampe_sichern|milestone_build_complete/.test(id)||/Befestigungssystem/i.test(labels))set.add('assets');

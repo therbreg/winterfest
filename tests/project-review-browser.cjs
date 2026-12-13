@@ -36,10 +36,14 @@ const ratio=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.0
    await surface.locator('[data-quick-filter="unpriced"]').click();assert.equal(await surface.locator('.asset').count(),24);await surface.locator('[data-quick-filter="unpriced"]').click();
    const filename=`review-${embedded?'integrated':'standalone'}-${width}-${colorScheme}.png`;
    await page.screenshot({path:path.join(__dirname,filename),fullPage:false});
-   if(embedded){await page.evaluate(()=>APP.switchView('budget'));await page.locator('#winterAudit').waitFor({state:'visible'});assert.match(await page.locator('#winterAudit').innerText(),/4\.333,84/);await page.evaluate(()=>APP.switchView('tasks'));assert.match(await page.locator('[data-key="winter_runensteine"]').getAttribute('data-phase-id'),/phase1/);assert.match(await page.locator('[data-key="winter_fotopranger"]').getAttribute('data-phase-id'),/phase2/);}
+   if(embedded){await page.evaluate(()=>APP.switchView('budget'));await page.locator('#winterAudit').waitFor({state:'visible'});assert.match(await page.locator('#winterAudit').innerText(),/4\.333,84/);await page.evaluate(()=>APP.switchView('tasks'));assert.match(await page.locator('[data-key="winter_runensteine"]').getAttribute('data-phase-id'),/phase2/);assert.match(await page.locator('[data-key="winter_fotopranger"]').getAttribute('data-phase-id'),/phase3/);}
    results.push({width,colorScheme,embedded,minContrast:Math.min(...checks.map(c=>c.ratio)),horizontalOverflow:false,filters:true});
    assert.equal(await page.evaluate(()=>window.top.__writes?.length||0),0,'read-only load must not rewrite completed migrations');
    if(embedded&&width===360&&colorScheme==='light'){
+    assert.equal(await page.locator('.task-phase-nav .pni').count(),8);
+    assert.equal(await page.locator('#phase1 [data-key="grounds_transport"]').count(),1);
+    assert.match(await page.locator('#phase1 .linked-tasks').textContent(),/Vorarbeit/);
+    assert.equal(await page.locator('#foodView [data-food-decision]').count(),10);
     const view=name=>page.evaluate(v=>APP.switchView(v),name);
     const linked=(section,key)=>page.locator(section+' .linked-row').filter({has:page.locator('[data-record="'+key+'"]')});
     await view('assets');
