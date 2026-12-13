@@ -20,7 +20,8 @@ import { initHub, renderOverview } from "./js/hub-ui.mjs";
 import { activeAssets as selectActiveAssets } from "./js/hub-model.mjs";
 import {replaceEventPlan} from "./js/event-plan.mjs";
 import {integrateGrounds, ensureGroundsPlan, GROUNDS_CATEGORY, GROUNDS_FRAME, FIRST_CUT_RESERVE, firstCutRange} from "./js/grounds-plan.mjs";
-import {ensureCurrentProcurementPlan} from "./js/current-procurement-plan.mjs";
+import {ensureWinterUpdate, applyWinterTasks} from "./js/winter-update.mjs";
+import {renderWinterAudit} from "./js/winter-audit.mjs";
 import {integrateFood} from "./js/food-plan.mjs";
 import {updateFood} from "./js/food-ui.mjs";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -957,6 +958,7 @@ function bindFirebase() {
     buildUI();
     updateProgress(data);
     renderDashboard();
+    renderBudget(window._budget);
     setSyncBar("● Verbunden","ok");
     updateFood(window._foodPlan, data, window._budget);
   });
@@ -971,7 +973,7 @@ function bindFirebase() {
   });
   bindValue("chat", data => renderChat(data));
   bindValue("documents", data => { window._documents = data; renderDocuments(data); renderDashboard(); });
-  bindValue("pins", data => { window._pins = data; renderPins(data); renderDashboard(); });
+  bindValue("pins", data => { window._pins = data; renderPins(data); renderDashboard(); renderBudget(window._budget); });
   bindValue("decisions", data => { window._decisions = data; renderDecisions(data); renderDashboard(); });
   bindValue("budget", data => { window._budget = data; renderBudget(data); renderDashboard(); updateFood(window._foodPlan,window._taskData,data); });
   bindValue("assets/essen_gesamt/foodPlan", data => { window._foodPlan = data; updateFood(data,window._taskData,window._budget); });
@@ -979,7 +981,7 @@ function bindFirebase() {
   bindValue("shopping", data => { window._shopping = data; renderShopping(data); renderDashboard(); });
   bindValue("helpers", data => { window._helpers = data; renderHelpers(data); renderDashboard(); });
   bindValue("tentLeads", data => { window._tentLeads = data; renderTentLeads(data); renderDashboard(); });
-  bindValue("customTasks", data => { window._customTasks = data; buildUI(); updateProgress(window._taskData); renderDashboard(); });
+  bindValue("customTasks", data => { window._customTasks = data; buildUI(); updateProgress(window._taskData); renderDashboard(); renderBudget(window._budget); });
 }
 
 function updateProgress(taskData) {
@@ -1196,11 +1198,12 @@ function renderBudget(data) {
   if (!frame) { frame=document.createElement('article'); frame.id='groundsBudgetFrame'; frame.className='mini-card'; list.before(frame); }
   const groundsPlanned=grounds.reduce((s,i)=>s+Number(i.planned||0),0);
   const groundsActual=grounds.reduce((s,i)=>s+Number(i.actual||0),0);
-  frame.innerHTML=`<div><span class="doc-cat">${esc(GROUNDS_CATEGORY)} · Teilbudget</span><h3>Gelände-Orientierungsrahmen ${fmtMoney(GROUNDS_FRAME)}</h3><p><strong>Gesamtobergrenze des Festes: ${fmtMoney(BUDGET_CAP)}.</strong> Geplante Einzelkosten dieses Teilbereichs: <strong>${fmtMoney(groundsPlanned)}</strong> · Tatsächlich ausgegeben: <strong>${fmtMoney(groundsActual)}</strong> · Verbleibender Gelände-Rahmen: <strong>${fmtMoney(GROUNDS_FRAME-groundsPlanned)}</strong></p><p>Erster großer Grünschnitt: ${fmtMoney(firstCutRange.min)}–${fmtMoney(firstCutRange.max)} ohne bezahlten Transport · Budgetrahmen ${fmtMoney(FIRST_CUT_RESERVE)}. Spätere Pflege noch offen.</p><p>Der Budgetrahmen ist keine zusätzliche Ausgabe. Dixi-Reinigung ist im Baumarktposten enthalten.</p><button class="doc-open" data-go="grounds">Grünschnitt-Einsatzplan öffnen ↗</button></div>`;
+  frame.innerHTML=`<div><span class="doc-cat">${esc(GROUNDS_CATEGORY)} · Teilbudget</span><h3>Gelände-Orientierungsrahmen ${fmtMoney(GROUNDS_FRAME)}</h3><p><strong>Gesamtobergrenze des Festes: ${fmtMoney(BUDGET_CAP)}.</strong> Geplante Einzelkosten dieses Teilbereichs: <strong>${fmtMoney(groundsPlanned)}</strong> · Tatsächlich ausgegeben: <strong>${fmtMoney(groundsActual)}</strong> · Verbleibender Gelände-Rahmen: <strong>${fmtMoney(GROUNDS_FRAME-groundsPlanned)}</strong></p><p>Erster Grünschnitt Januar/Februar 2027: 450 € Restplan (Miete 300 €, Kraftstoff/Transport 50 €, Verpflegung 100 €). Zweiter Schnitt 27.05.: 15 €; Mai-Verpflegung separat insgesamt 180 €.</p><p>Die gekauften Freischneider (364,24 €) sind bereits bezahlt und keine weitere Miete. Sanitärlösung und zusätzlicher Fehlbedarf bleiben offen.</p><button class="doc-open" data-go="grounds">Grünschnitt-Einsatzplan öffnen ↗</button></div>`;
+  renderWinterAudit(list, {assets:window._assets,budget:data,tasks:window._taskData,customTasks:window._customTasks,pins:window._pins}, PHASES_DATA);
   const items = Object.entries(data || {}).filter(([,value])=>{const text=[value?.title,value?.note].join(" ").toLowerCase();return !value?.archived&&!text.includes("vendera")&&!(text.includes("mittelalter")&&text.includes("zelt")&&text.includes("miet"));}).map(([key,value])=>({key,...value})).sort((a,b)=>(b.ts||0)-(a.ts||0));
   const assetItems = Object.entries(window._assets || {}).filter(([,value])=>!value?.archived).map(([key,value])=>({key,...value}));
   const activeAssets = selectActiveAssets(window._assets);
-  const planned = activeAssets.reduce((s,i)=>s+Number(i.planned||0),0);
+  const planned = activeAssets.reduce((s,i)=>s+Math.max(Number(i.planned||0),Number(i.actual||0)),0);
   const actual = activeAssets.reduce((s,i)=>s+Number(i.actual||0),0);
   const openActual = activeAssets.reduce((s,i)=>s+Math.max(Number(i.planned||0)-Number(i.actual||0),0),0);
   const withoutActual = activeAssets.filter(i=>Number(i.planned||0)>0 && Number(i.actual||0)===0).length;
@@ -2169,6 +2172,7 @@ function buildUI() {
 document.addEventListener("DOMContentLoaded",async()=>{
   replaceEventPlan(PHASES_DATA);
   integrateGrounds(PHASES_DATA);
+  applyWinterTasks(PHASES_DATA);
   integrateFood(PHASES_DATA);
   if (!COMMON_CATEGORIES.includes(GROUNDS_CATEGORY)) COMMON_CATEGORIES.push(GROUNDS_CATEGORY);
   document.getElementById("commentInput")?.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();APP.sendComment();} });
@@ -2189,15 +2193,8 @@ document.addEventListener("DOMContentLoaded",async()=>{
   }
   document.addEventListener("keydown", event => { if (event.key === "Escape") window.APP.closeMobileMenu(); });
   setSyncBar("⟳ Verbinde mit Firebase…");
-  const currentBudgetMarker=(await get(ref(db,dbPath('assetMeta/currentBudgetPackVersion')))).val();
-  if(!String(currentBudgetMarker||'').startsWith('2026-09-14-budget-pack-')){
-    await ensureTentPlanData();
-    await ensureFinalBudgetPlanData();
-  }
-  try { await ensureGroundsPlan({get,ref,update,db,dbPath}); }
-  catch(error) { console.error(error); alert('Gelände-Plan konnte nicht gespeichert werden. Bitte Verbindung prüfen und neu laden.'); }
-  try { await ensureCurrentProcurementPlan({get,ref,update,db,dbPath}); }
-  catch(error) { console.error(error); alert(`Aktueller Budget- und Beschaffungsplan konnte nicht gespeichert werden.\n\n${error.message}`); }
+  try { await ensureWinterUpdate({get,ref,update,db,dbPath}); }
+  catch(error) { console.error(error); alert(`Projektstand konnte nicht vollständig gespeichert werden. Bitte erneut laden.\n${error.message}`); }
   bindFirebase();
 });
 </script>

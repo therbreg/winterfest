@@ -84,7 +84,7 @@
 <script type="module">
 import { activeAssets as selectActiveAssets } from "./js/hub-model.mjs";
 import { optionalAssets as selectOptionalAssets } from "./js/hub-model.mjs";
-import { ensureCurrentProcurementPlan } from "./js/current-procurement-plan.mjs";
+import { ensureWinterUpdate } from "./js/winter-update.mjs";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getDatabase, ref, onValue, update, push, remove, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
@@ -1215,7 +1215,7 @@ let quickFilter="";
 function render(){
   const rows=Object.entries(assets).filter(([key,v])=>{
     const text=[v?.item,v?.source].join(" ").toLowerCase();
-    return !v?.archived&&key!=="spirit"&&!text.includes("vendera")&&!(text.includes("mittelalter-zelt")&&text.includes("baldachin"));
+    return (!v?.archived||num(v.actual)>0)&&key!=="spirit"&&!text.includes("vendera")&&!(text.includes("mittelalter-zelt")&&text.includes("baldachin"));
   }).map(([key,v])=>({
     key,
     ...v
@@ -1225,7 +1225,7 @@ function render(){
   const optionalRows=selectOptionalAssets(assets);
 
   const planned=activeRows.reduce(
-    (sum,i)=>sum+num(i.planned),
+    (sum,i)=>sum+Math.max(num(i.planned),num(i.actual)),
     0
   );
 
@@ -1257,7 +1257,7 @@ function render(){
       !COMPLETE.has(i.status) &&
       !OPTIONAL.has(i.status) &&
       num(i.planned)===0 &&
-      !["Entscheidung","DIY"].includes(i.type);
+      !/enthalten|kein zweiter/i.test(i.note||"");
 
   const unpriced=activeRows.filter(isUnpriced).length;
 
@@ -1531,17 +1531,8 @@ onValue(ref(db,dbPath("shopping")),s=>{shopping=s.val()||{};render();});
 // The integrated view must never add a second seed/migration entrypoint.
 // Standalone behavior and all historical migration markers remain unchanged.
 if (new URLSearchParams(location.search).get("embedded") !== "1") {
-const currentBudgetMarker=(await get(ref(db,dbPath("assetMeta/currentBudgetPackVersion")))).val();
-if(!String(currentBudgetMarker||"").startsWith("2026-09-14-budget-pack-")){
-await seed();
-await migrateTentPlan();
-await migrateCostPlan();
-await migrateMissingEquipment();
-await migrateFinalBudgetPlan();
-}
-await selfLink();
-await ensureGroundsPlan({get,ref,update,db,dbPath});
-await ensureCurrentProcurementPlan({get,ref,update,db,dbPath});
+try { await ensureWinterUpdate({get,ref,update,db,dbPath}); }
+catch(error) { sync("Projektaktualisierung fehlgeschlagen: "+error.message,"err"); }
 }
 </script>
 </body>

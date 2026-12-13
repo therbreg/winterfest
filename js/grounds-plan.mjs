@@ -1,7 +1,7 @@
 // Shared planning content; operational state stays in the existing Firebase collections.
 export const GROUNDS_CATEGORY = 'Gelände & Grünschnitt';
 export const GROUNDS_FRAME = 1500;
-export const FIRST_CUT_RESERVE = 1000;
+export const FIRST_CUT_RESERVE = 450;
 const task = (id,text,timing,hint,sections,prio='prio-1',meta={}) => {
   const {checklistVersion,...fields}=meta;
   return {id:`grounds_${id}`,text,timing,hint,sections:sections.map(([title,items],si)=>({title,items:items.map((text,ii)=>({id:`${checklistVersion||''}s${si}_i${ii}`,text}))})),prio,...fields};
@@ -39,7 +39,7 @@ export const groundsTasks = [
   task('dixi','Dixi für den Arbeitseinsatz reinigen','Vor Arbeitsbeginn','Sanitär Grünschnitt geklärt',[
     ['Reinigung und Ausstattung',['Innenraum, Boden und Kontaktflächen reinigen / desinfizieren','Toilettenpapier und Müllbeutel bereitstellen','Handseife beziehungsweise Handreinigung ermöglichen','Kapazität und hygienischen Zustand prüfen; Auspumpen nur bei tatsächlichem Bedarf']]
   ],'prio-1',{checklistVersion:'v5_',note:'Die Sanitärplanung für das Event 2027 ist davon getrennt.'}),
-  task('first_cut','Erster großer Grünschnitt','Oktober 2026','Komplettes Wochenende · 4–5 Personen',[
+  task('first_cut','Erster großer Grünschnitt','Januar / Februar 2027 · Termin offen','Komplettes Wochenende · 4–5 Personen',[
     ['Meilenstein',['Grundfreilegung abgeschlossen: Einfahrt, Eventfläche, Campingfläche und nötige Verbindungswege wieder vollständig zugänglich und begehbar. Gelände ist damit noch nicht fertig; Feinschliff folgt im Winter.']]
   ],'prio-1',{checklistVersion:'v5_'}),
   task('saturday','Grünschnitt Samstag','Samstag des Grünschnitt-Wochenendes','Hauptarbeit möglichst abschließen',[
@@ -71,8 +71,8 @@ export const groundsTasks = [
   task('layout','Eventlayout im 3D-Modell planen','Winter 2026/2027','Erst danach weitere Vegetation bewerten',[
     ['Maßstäblich einplanen',['6 × 6 m Baldachin, weitere Pavillons, Tische und Bänke','Feuerkörbe, Ritualplatz, Turnierflächen und Questbereiche','Sanitär, Küche / Versorgung, Lager, Laufwege und Beleuchtung']]
   ],'prio-2',{checklistVersion:'v5_'}),
-  task('second_cut','Zweiten Geländetermin planen','Januar / Februar 2027','Noch nicht konkret geplant · Budget offen',[
-    ['Erst nach Grünschnitt, Vermessung, 3D-Modell und Eventlayout',['Erneut ausgetriebene Brombeeren entfernen','Weitere benötigte Flächen öffnen','Problematische Gehölze bearbeiten','Wege verbreitern / nacharbeiten','Eventflächen genauer vorbereiten']]
+  task('second_cut','Zweiter Grünschnitt und Feinschnitt','27.05.2027','15 € Kraftstoff/Verbrauch; danach Lageraufbau',[
+    ['Mit vorhandenen Freischneidern; Verpflegung im Mai-Budget (180 €)' ,['Erneut ausgetriebene Brombeeren entfernen','Weitere benötigte Flächen öffnen','Problematische Gehölze bearbeiten','Wege verbreitern / nacharbeiten','Eventflächen genauer vorbereiten']]
   ],'prio-2',{checklistVersion:'v5_'}),
   task('spring','Frühjahrspflege','April / Mai 2027','Nur leichte Pflege',[
     ['Pflege',['Gras mähen','Neue Brombeertriebe kleinhalten','Laufwege freihalten','Stolperstellen beseitigen','Aufbauflächen vorbereiten','Kein erneuter großer Rodungseinsatz kurz vor dem Event']]
@@ -84,9 +84,9 @@ export const groundsTasks = [
 
 const groundsBudgetLinks={grounds_machines:['grounds_machines','grounds_motorsenses'],grounds_transport:['grounds_transport'],grounds_shopping:['grounds_shopping'],grounds_food:['grounds_food'],grounds_sanitary:['grounds_sanitary']};
 groundsTasks.forEach(item=>{item.tag='Gelände & Grünschnitt';if(groundsBudgetLinks[item.id])item.budgetKeys=groundsBudgetLinks[item.id];});
-const GROUNDS_PHASES={phase2:['transport','machines','ppe','tools','shopping','food','thursday','friday','dixi','first_cut','saturday','sunday','monday','review','measure','photos'],phase3:['model','layout'],phase4:['second_cut','sanitary'],phase6:['spring']};
+const GROUNDS_PHASES={phase3:['transport','machines','ppe','tools','shopping','food','thursday','friday','dixi','first_cut','saturday','sunday','monday','review','measure','photos'],phase4:['model','layout','sanitary'],phase6:['spring'],phase7:['second_cut']};
 export function integrateGrounds(phases){for(const [phaseId,ids] of Object.entries(GROUNDS_PHASES)){const phase=phases.find(row=>row.id===phaseId);if(!phase||phase.categories.some(row=>row.groundsPlan===true))continue;const freeIndex=phase.categories.findIndex(row=>row.title.includes('Freie Zusatzaufgaben'));phase.categories.splice(freeIndex<0?phase.categories.length:freeIndex,0,{title:'🌿 Gelände & Grünschnitt',groundsPlan:true,tasks:ids.map(id=>groundsTasks.find(row=>row.id===`grounds_${id}`)).filter(Boolean)});}}
-export const groundsMilestones=[['Oktober 2026',['first_cut']],['Direkt danach',['review','measure','photos']],['Winter 2026/2027',['model','layout']],['Januar / Februar 2027',['second_cut']],['April / Mai 2027',['spring']]].map(([time,ids])=>({time,tasks:ids.map(id=>groundsTasks.find(row=>row.id===`grounds_${id}`))}));
+export const groundsMilestones=[['Januar / Februar 2027 · Termin offen',['first_cut']],['Direkt danach',['review','measure','photos']],['Nach Grundfreilegung',['model','layout']],['27.05.2027 · vor Lageraufbau',['second_cut']],['April / Mai 2027',['spring']]].map(([time,ids])=>({time,tasks:ids.map(id=>groundsTasks.find(row=>row.id===`grounds_${id}`))}));
 
 const cost=(item,min,max,type,status,next,note,source='noch offen')=>({area:GROUNDS_CATEGORY,item,planned:max,actual:0,rangeMin:min,rangeMax:max,type,status,next,note,source,qty:'',due:''});
 export const groundsAssets={
@@ -120,4 +120,6 @@ export function groundsSeedPatch(existing,version){
   return patch;
 }
 export async function ensureGroundsPlan({get,ref,update,db,dbPath}){const [assets,version]=await Promise.all([get(ref(db,dbPath('assets'))),get(ref(db,dbPath('assetMeta/groundsPlanVersion')))]);const patch=groundsSeedPatch(assets.val(),version.val());if(Object.keys(patch).length)await update(ref(db,dbPath('')),patch);}
-export const firstCutRange=Object.entries(groundsAssets).filter(([key])=>['grounds_machines','grounds_motorsenses','grounds_fuel','grounds_shopping','grounds_food'].includes(key)).reduce((sum,[,row])=>({min:sum.min+row.rangeMin,max:sum.max+row.rangeMax}),{min:0,max:0});
+export const legacyFirstCutRange=Object.entries(groundsAssets).filter(([key])=>['grounds_machines','grounds_motorsenses','grounds_fuel','grounds_shopping','grounds_food'].includes(key)).reduce((sum,[,row])=>({min:sum.min+row.rangeMin,max:sum.max+row.rangeMax}),{min:0,max:0});
+
+export const firstCutRange={min:450,max:450};

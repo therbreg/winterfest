@@ -4,15 +4,15 @@ export const CAP = 5000;
 export const completeAsset = row => ['Vorhanden', 'Gekauft', 'Erledigt', 'Geklärt'].includes(row.status);
 export const doneTask = row => row.done === true || row.status === 'done';
 export const records = data => Object.entries(data || {}).filter(([, row]) => row && typeof row === 'object').map(([key, row]) => ({...row, key}));
-export const activeAssets = data => records(data).filter(row => !row.archived && row.status !== 'Fallback' && row.status !== 'Optional' && row.budgetClass !== 'optional' && row.key !== 'spirit' && !/vendera|mittelalter-zelt.*baldachin/i.test([row.item, row.source].join(' ')));
+export const activeAssets = data => records(data).filter(row => Number(row.actual)>0 || !row.archived && row.status !== 'Fallback' && row.status !== 'Optional' && row.budgetClass !== 'optional' && row.key !== 'spirit' && !/vendera|mittelalter-zelt.*baldachin/i.test([row.item, row.source].join(' '))).map(row => row.archived || ['Fallback','Optional','Verworfen'].includes(row.status) || row.budgetClass==='optional' ? {...row,planned:Number(row.actual)||0} : row);
 export const optionalAssets = data => records(data).filter(row => !row.archived && (row.status === 'Optional' || row.budgetClass === 'optional'));
 export function budgetSummary(data) {
   const rows = activeAssets(data);
   const money = value => Number.isFinite(Number(value)) ? Number(value) : 0;
-  const planned = rows.reduce((sum, row) => sum + money(row.planned), 0);
+  const planned = rows.reduce((sum, row) => sum + Math.max(money(row.planned),money(row.actual)), 0);
   const actual = rows.reduce((sum, row) => sum + money(row.actual), 0);
   return {planned, actual, buffer: CAP - planned, remaining: rows.reduce((sum, row) => sum + Math.max(money(row.planned) - money(row.actual), 0), 0),
-    unpriced: rows.filter(row => !completeAsset(row) && row.status !== 'Optional' && !['DIY', 'Entscheidung'].includes(row.type) && money(row.planned) === 0).length};
+    unpriced: rows.filter(row => !completeAsset(row) && row.status !== 'Optional' && !/enthalten|kein zweiter/i.test(row.note||'') && money(row.planned) === 0).length};
 }
 export function taskModel(phases, state = {}, custom = {}) {
   const tasks = [];

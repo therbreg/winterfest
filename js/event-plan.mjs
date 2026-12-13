@@ -2,16 +2,16 @@
 const t=(id,prio,text,meta={})=>({id,prio,text,planStatus:'offen',...meta});
 const c=(title,tasks)=>({title,tasks});
 const p=(id,title,subtitle,categories,timeline=[])=>({id,label:id==='phase8'?'29. Mai 2027':id.replace('phase','Phase '),title,subtitle,categories:[...categories,c('➕ Freie Zusatzaufgaben',[])],timeline});
-export const projectMilestones=[['milestone_site_exposed','31.10.2026','Gelände freigelegt'],['plan2_lageplan_final','28.02.2027','Layout Freeze'],['milestone_concept_freeze','31.03.2027','Konzept Freeze'],['milestone_production_complete','09.05.2027','Production Complete'],['milestone_site_ready','23.05.2027','Site Ready'],['milestone_build_complete','28.05.2027','Build Complete']].map(([id,date,title])=>({id,date,title}));
+export const projectMilestones=[['milestone_site_exposed','Jan./Feb. 2027 · offen','Gelände freigelegt'],['plan2_lageplan_final','28.02.2027','Layout Freeze'],['milestone_concept_freeze','31.03.2027','Konzept Freeze'],['milestone_production_complete','09.05.2027','Production Complete'],['milestone_site_ready','27.05.2027','Site Ready'],['milestone_build_complete','28.05.2027','Build Complete']].map(([id,date,title])=>({id,date,title}));
 export const EVENT_PHASES=[
 p('phase1','Bestand & Richtung','September 2026',[
  c('🔴 MUSS · Kernplanung',[t('plan2_budgetrahmen','prio-1','5.000 EUR als Obergrenze, nicht als Ausgabenziel, festhalten'),t('plan2_budgetstruktur','prio-1','Budget in bereits ausgegeben, geplant, Reserve und Prognose gliedern'),t('now_dixie_zustand','prio-1','Vorhandenes Dixi für Arbeitseinsätze prüfen; nicht als finale Event-Sanitärlösung voraussetzen'),t('plan2_wetterschutz_inventur','prio-1','Baldachin, Pavillon, drei Kühlboxen, 14-Liter-Kessel, Schwenkgrill, acht LED-Laternen, Bretter, Werkzeuge, Kanister sowie Strom- und Kabelbestand inventarisieren',{area:'Inventur',due:'2026-10-31',dependencies:[],note:'Vorhandene Stückzahlen, Zustand und konkrete Fehlmengen dokumentieren.'})]),
  c('🟠 SOLL · Deko',[t('deko_sep_bestand','prio-2','Deko-, Licht- und Schilderbestand einschließlich vorhandener Stoffe, Juteschnüre sowie Materialien für Wimpelketten und Banner dokumentieren',{area:'Deko',due:'2026-10-31',budgetKey:'banner_wimpel',dependencies:['plan2_wetterschutz_inventur'],note:'Fehlmengen erst nach der Bestandsaufnahme kaufen.'}),t('deko_sep_prototyp','prio-2','Höchstens eine Musterkombination aus Banner, Wimpel und Stoff testen; keine Großproduktion')])
 ]),
-p('phase2','Gelände freilegen','Oktober 2026',[
+p('phase2','Bestand & Bastelwochenende','Oktober – Dezember 2026',[
  c('🔴 MUSS · Ergebnis',[t('milestone_site_exposed','prio-1','MEILENSTEIN · Gelände freigelegt: Hauptfläche begehbar, zentrale Flächen und Wege offen, Vermessung und Fotos möglich'),t('now_baldachin_lager_transport','prio-1','Transport und trockene Lagerung des bereits gekauften Baldachins klären')])
 ]),
-p('phase3','Auswerten & planen','November 2026 – Januar 2027',[
+p('phase3','Grünschnitt & Planung','Januar – Februar 2027',[
  c('🔴 MUSS · Grundlayout',[t('layout_basisversorgung','prio-1','Wetterschutz, Sitzplätze, Küche, Sanitär, Hauptwege und Transportflächen im Lageplan anordnen'),t('sanitary_requirements','prio-1','Anforderungen und Anschlüsse der endgültigen Sanitärlösung festhalten')]),
  c('🟠 SOLL · Gestaltung',[t('deko_winter_layout','prio-2','Eingang, Tor, Banner, Wimpel, Licht, Ritual-, Haupt- und Wettkampfbereiche am realen Gelände planen'),t('entrance_measure','prio-2','Eingang nach Freischnitt vermessen und fotografieren; Gestaltung danach festlegen'),t('ritual_location','prio-2','Ritualstandort nur nachrangig im Lageplan bestimmen')]),
  c('🟠 SOLL · Hybrid-LARP',[t('larp_rules_freeze','prio-2','Regeln für 30 Schicksalskarten, Sidequests, Hauptquest, Silberlinge, Questmeister und Auktion einfrieren; keine Kernmechanik ergänzen'),t('larp_design_freeze','prio-2','Karten- und Questzettel-Layout finalisieren')])

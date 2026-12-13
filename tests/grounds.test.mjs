@@ -34,14 +34,14 @@ test('Budget counts single necessary costs; frames are not costs',()=>{
  assert.equal(summary.planned,1414.24);assert.equal(summary.actual,364.24);assert.equal(summary.unpriced,1);
  const cut=Object.entries(groundsAssets).filter(([key])=>!['grounds_sanitary','grounds_care'].includes(key)).map(([,row])=>row);
  assert.equal(cut.reduce((n,r)=>n+r.rangeMin,0),814.24);assert.equal(cut.reduce((n,r)=>n+r.rangeMax,0),914.24);
- assert.deepEqual(firstCutRange,{min:814.24,max:914.24});
+ assert.deepEqual(firstCutRange,{min:450,max:450});
  assert.equal(groundsAssets.grounds_sanitary.status,'Zu reservieren');
 });
 test('Ground tasks are distributed by their actual dates without changing existing categories',()=>{
- const phases=['phase2','phase3','phase4','phase6'].map(id=>({id,categories:[{title:'Bisher',tasks:[{id:`old_${id}`,text:'Erhalten'}]},{title:'Freie Aufgaben',tasks:[]}]}));
+ const phases=['phase3','phase4','phase6','phase7'].map(id=>({id,categories:[{title:'Bisher',tasks:[{id:`old_${id}`,text:'Erhalten'}]},{title:'Freie Aufgaben',tasks:[]}]}));
  const before=structuredClone(phases);integrateGrounds(phases);integrateGrounds(phases);
  phases.forEach((phase,index)=>assert.deepEqual(phase.categories.slice(0,2),before[index].categories));
- assert.deepEqual(phases.map(p=>p.categories.find(c=>c.groundsPlan).tasks.length),[16,2,2,1]);
+ assert.deepEqual(phases.map(p=>p.categories.find(c=>c.groundsPlan).tasks.length),[16,3,1,1]);
  assert.equal(groundsTasks.length,21);assert.equal(new Set(groundsTasks.map(t=>t.id)).size,21);
  for(const task of groundsTasks){const ids=task.sections.flatMap(section=>section.items.map(item=>item.id));assert.equal(new Set(ids).size,ids.length);}
  const milestone=groundsTasks.find(task=>task.id==='grounds_first_cut');
