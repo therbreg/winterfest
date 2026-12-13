@@ -1,4 +1,6 @@
-import {groundsMilestones,groundsTasks,FIRST_CUT_RESERVE} from './grounds-plan.mjs';
+import {renderPanel} from './task-panel.mjs';
+import {taskViews,views} from './task-links.mjs';
+import {groundsMilestones,FIRST_CUT_RESERVE} from './grounds-plan.mjs';
 import {WORKSHOP_NOTE} from './winter-update.mjs';
 import {projectMilestones} from './event-plan.mjs';
 import {overview, EVENT_DATE, daysUntil, berlinDate, CAP, optionalAssets} from './hub-model.mjs';
@@ -11,7 +13,7 @@ const groups = [
   ['', [['overview','Übersicht','01']]],
   ['Planung', [['tasks','Aufgaben','02'],['decisions','Beschlüsse','03'],['pins','Pins','04']]],
   ['Ressourcen', [['assets','Ausstattung & Beschaffung','05'],['helpers','Helfer','06']]],
-  ['Projekt', [['food','Verpflegungskonzept','09'],['grounds','Grünschnitt','10'],['documents','Dokumente & Konzepte','11'],['timeline','Ablauf','12']]]
+  ['Projekt', [['food','Verpflegungskonzept','07'],['grounds','Grünschnitt','08'],['documents','Dokumente & Konzepte','09'],['timeline','Ablauf','12']]]
 ];
 let phases = [], lastState, frame, selectedAsset = '';
 function rowLink(title, subtitle, view, key = '', asset = false) {
@@ -142,6 +144,25 @@ export function renderOverview(data, state) {
   const today = berlinDate();
   const summary = overview(data,state,today);
   renderGrounds(summary,state);
+  for(const view of Object.keys(views)){
+    const section=document.querySelector('.orga-view[data-view="'+view+'"]');
+    const anchor=section?.querySelector('.resource-tabs')||section?.querySelector('.codex-page-heading,.hub-head');
+    renderPanel(anchor,view,summary.tasks,state.helpers,key=>window.APP.toggleTask(key));
+  }
+  const agendaKeys=['coord_arrival','plan2_event_punkteliste','food_day_serve','larp_event_run','coord_ceremony','coord_tavern'];
+  const agenda=document.querySelectorAll('#eventTimeline .codex-agenda')[1];
+  agenda?.querySelectorAll('article').forEach((article,i)=>{
+    const row=summary.tasks.find(t=>t.key===agendaKeys[i]);
+    article.querySelector('[data-record]')?.remove();
+    if(row&&taskViews(row).includes('timeline'))article.insertAdjacentHTML('beforeend',rowLink(row.text,row.done||row.status==='done'?'Erledigt':'Zur Aufgabe','tasks',row.key));
+  });
+  const task=new URLSearchParams(location.search).get('task');
+  if(task && document.body.dataset.view==='tasks'){
+    focusRecord(task,'tasks');
+    const url=new URL(location.href);
+    url.searchParams.delete('task');
+    history.replaceState({view:'tasks'},'',url);
+  }
   const days = daysUntil(EVENT_DATE,today);
   const deadline = summary.deadlines[0];
   const phaseTotals = data.map(phase => {
@@ -170,10 +191,9 @@ function recordsLocal(value) { return Object.values(value || {}).filter(row => r
 
 function renderGrounds(summary,state) {
   const target=document.getElementById('groundsView'); if(!target)return;
-  const ids=new Set(groundsTasks.filter(task=>!['grounds_sanitary','grounds_spring'].includes(task.id)).map(task=>task.id));
-  const tasks=summary.tasks.filter(task=>ids.has(task.key) || task.tag==='Gelände & Grünschnitt');
+  const existingPanel=target.querySelector('.linked-tasks');
+  const tasks=summary.tasks.filter(t=>taskViews(t).includes('grounds'));
   const done=tasks.filter(task=>task.done||task.status==='done').length;
-  const taskRows=tasks.map(task=>rowLink(task.text,`${task.done||task.status==='done'?'Erledigt':task.status||'Offen'}${task.responsible?' · '+task.responsible:''}`,'tasks',task.key)).join('');
   const keys=['grounds_machines','grounds_motorsenses','grounds_fuel','grounds_shopping','grounds_food','grounds_transport'];
   const costs=keys.map(key=>({key,...(state.assets?.[key]||{})}));
   const costRows=costs.map(row=>`<button class="grounds-cost" data-go="assets" data-record="${esc(row.key)}"><span>${esc(row.item||row.key)}</span><strong>${row.key==='grounds_transport'&&!/geklärt|bestätigt/i.test(row.status||'')?'offen':euro(row.planned||0)}</strong><small>${esc(row.status||'Geplant')} · Ist: ${euro(row.actual||0)}</small></button>`).join('');
@@ -186,11 +206,11 @@ function renderGrounds(summary,state) {
   target.innerHTML=`<div class="codex-page-heading"><p class="folio-label">Projekt / Gelände & Grünschnitt</p><h2>Erster großer Grünschnitt</h2><p>Grundfreilegung des Grundstücks. Ziel nach dem Wochenende: <strong>Grundfreilegung abgeschlossen</strong> – nicht „Gelände fertig“. Erster Schnitt im Januar / Februar 2027, genauer Termin offen; zweiter Schnitt am 27.05.2027 vor dem Lageraufbau.</p><span class="grounds-chip">${firstDone?'Grundfreilegung abgeschlossen':'Ziel: Grundfreilegung'}</span> <span class="grounds-chip">4–5 Helfer</span> <span class="grounds-chip">2 Arbeitstage</span> <span class="grounds-chip">1 gemieteter AS 901</span> <span class="grounds-chip">2 eigene Motorsensen</span> <span class="grounds-chip">max. ${euro(FIRST_CUT_RESERVE)}</span></div>
   <div class="grounds-grid"><article class="grounds-card"><h3>${transportDone?'Transport geklärt':'Aktueller Blocker'}</h3><p>${transportDone?'Zugfahrzeug und Fahrer sind zugesagt; der Freund übernimmt die Rückgabe des AS 901 am Montag gemeinsam mit dir. Neues Schwamborn-Angebot, Reservierung und Dixi-Prüfung stehen aus.':'<strong>Transportzusage für Zugfahrzeug und Fahrer abwarten.</strong>'}</p>${linked('transport')}${linked('machines')}</article>
   <article class="grounds-card"><h3>Schon entschieden</h3><span class="grounds-chip">AS 901 als Mietgerät</span><span class="grounds-chip">Zwei Motorsensen gekauft</span><span class="grounds-chip">Helfer grundsätzlich geklärt</span><span class="grounds-chip">Arbeitsziel geklärt</span><span class="grounds-chip">Schnittgut geklärt</span><span class="grounds-chip">Vorhandenes Dixi bevorzugt</span><span class="grounds-chip">Wetterregel geklärt</span><p>Nur der AS 901 wird für zwei volle Tage neu angefragt und reserviert. Die eigenen Einhell-Motorsensen samt Öl, Ersatzfäden und Arbeitshandschuhen sind gekauft. Rollen wechseln. Schnittgut bleibt in wenigen Sammelhaufen außerhalb der Nutzungsflächen.</p></article>
-  <article class="grounds-card"><h3>Ziel & Fortschritt</h3><p><strong>Einfahrt, Eventfläche, Campingfläche und nötige Verbindungswege</strong> müssen wieder vollständig zugänglich und begehbar sein. Keine fertige Eventfläche und kein Feinschnitt.</p><p>${done} von ${tasks.length} zentralen Aufgaben erledigt.</p><details><summary>Alle Grünschnitt-Aufgaben</summary>${taskRows}</details></article></div>
+  <article class="grounds-card"><h3>Ziel & Fortschritt</h3><p><strong>Einfahrt, Eventfläche, Campingfläche und nötige Verbindungswege</strong> müssen wieder vollständig zugänglich und begehbar sein. Keine fertige Eventfläche und kein Feinschnitt.</p><p>${done} von ${tasks.length} zentralen Aufgaben erledigt.</p></article></div>
   <h3 class="grounds-heading">Arbeitsablauf</h3><div class="grounds-grid">${day('1 · Vorbereiten','Vor dem ersten Schnitt.', ['AS 901 bei Schwamborn übernehmen, einweisen lassen und prüfen','Eigene Einhell-Motorsensen, 1:40-Gemisch, Öl und Ersatzfäden mitbringen','PSA prüfen und Draht, Steine, Stümpfe sowie Löcher markieren','Sammelstellen außerhalb der Nutzungsflächen festlegen'])}${day('2 · Grundfreilegung','Reihenfolge nach Zugang und Nutzung.', ['Einfahrt und Grundstückszugang zuerst öffnen','Hauptwege und Eventfläche freilegen','Campingfläche und notwendige Verbindungswege bearbeiten','Störende Vegetation nur in den Nutzungsbereichen zurücknehmen'])}${day('3 · Team im Wechsel','Maschinenarbeit und Räumen regelmäßig tauschen.', ['1 Person führt den AS 901','2 Personen arbeiten mit den eigenen Einhell-Motorsensen','Übrige Helfer räumen Schnittgut aus den Nutzungsflächen','Pausen und Bedienerwechsel fest einplanen'])}${day('4 · Abschluss','Samstag bewerten, Sonntag fertigstellen.', ['Schnittgut in wenigen Haufen grob nach Grünmaterial, Gestrüpp und Holz trennen','Randvegetation und interessante Baumgruppen möglichst erhalten','Eigene Motorsensen reinigen und einlagern','AS 901 reinigen, verladefertig machen und Montag zurückgeben'])}</div>
   <h3 class="grounds-heading">Timeline</h3><div class="grounds-grid"><article class="grounds-card"><h3>Sofort / etwa eine Woche vorher</h3>${linked('transport')}${linked('machines')}${linked('ppe')}${linked('tools')}${linked('shopping')}</article><article class="grounds-card"><h3>Donnerstag</h3>${linked('thursday')}</article><article class="grounds-card"><h3>Freitag</h3>${linked('friday')}${linked('food')}</article><article class="grounds-card"><h3>Samstag</h3><p>07:30 Silas · 08:00 nur AS 901 bei Schwamborn · eigene Motorsensen separat mitbringen · 08:45 übrige Helfer · 09:00 Sicherheit · 09:15 Arbeitsbeginn · 12:30 Pizza.</p>${linked('saturday')}${linked('dixi')}</article><article class="grounds-card"><h3>Sonntag</h3><p>Ab 09:00 zweiter Arbeitstag oder Nacharbeit plus Vermessung / Fotos. AS 901 bis 16:00–17:00 Uhr reinigen und verladefertig machen; eigene Motorsensen separat einlagern.</p>${linked('sunday')}</article><article class="grounds-card"><h3>Montag</h3><p>Kurz vor 08:00 Uhr nur den Schlegelmäher bei Schwamborn zurückgeben.</p>${linked('monday')}</article></div>
   <h3 class="grounds-heading">Material, PSA & Verpflegung</h3><div class="grounds-grid"><article class="grounds-card"><h3>Vorhanden / organisiert</h3><p>Festes Schuhwerk, Arbeits-Latzhose / Überziehhose, Arbeitshandschuhe, Gehörschutz, Erste-Hilfe-Kasten, Zeckenzange, Gartenwerkzeuge, Zurrgurte, Benzinkanister, Pavillon und Strom. Zusätzlicher Gruppen-PSA-Bedarf wurde nicht gemeldet.</p></article><article class="grounds-card"><h3>Noch prüfen / kaufen</h3><p>Nur tatsächlich fehlendes Reinigungszeug, Müllsäcke, Schutzbrillen oder Erste-Hilfe-Verbrauchsmaterial; Klebeband, Kabelbinder und Planen nur bei Bedarf. Keine Käufe auf Verdacht.</p>${linked('ppe')}${linked('tools')}${linked('shopping')}</article><article class="grounds-card"><h3>Verpflegung & Sanitär</h3><p>Mindestens 12–15 Liter Trinkwasser, Brötchen und vegane Beläge, Snacks sowie ca. 8 einfache Pizzen am Samstagmittag. Kühlbox mit Freitag eingefrorenen Akkus; Quelle nur als Brauchwasser.</p>${linked('food')}${linked('dixi')}</article></div>
   <h3 class="grounds-heading">Maschinen & Kosten</h3><div class="grounds-card"><p><strong>Schwamborn AS 901: Planwert 300 € brutto für zwei volle Tage; neues Angebot und Reservierung offen.</strong> Die zwei Einhell-Motorsensen samt Öl, Fäden und Handschuhen sind für 364,24 € gekauft. Verbleibender Plan für den ersten Schnitt: <strong>450 €</strong> (AS 901 300 €, Kraftstoff/Transport 50 €, Helferverpflegung 100 €). Historischer Mietpreis: 150 € brutto/Tag, Angebot Nr. 2026012655 vom 15.09.2026; neues Angebot einholen und reservieren. Keine weitere Freischneider-Miete.</p><div class="grounds-costs">${costRows}</div><button class="text-link" data-go="budget">Gesamtbudget öffnen ↗</button></div>
   <h3 class="grounds-heading">Nach dem Grünschnitt</h3><div class="grounds-grid grounds-next"><article class="grounds-card"><h3>Ergebnis & Geländeplan</h3><p>Dokumentieren, Nutzflächen und Nacharbeiten beurteilen; erst danach den Geländeplan finalisieren.</p>${linked('review')}</article><article class="grounds-card"><h3>Vermessung & 3D-Modell</h3><p>Wenn Sonntag Zeit bleibt beginnen, sonst separat: 20–30 Kontrollmaße, 100–200 überlappende Originalfotos und Übersichtsvideo; danach RealityCapture / RealityScan und Blender.</p>${linked('measure')}${linked('photos')}${linked('model')}${linked('layout')}</article><article class="grounds-card"><h3>27. Mai 2027</h3><p>Zweiter Schnitt mit eigenen Freischneidern: 15 € Kraftstoff/Verbrauchsmaterial. Danach Lageraufbau. Verpflegung im Mai-Budget von 180 € enthalten.</p>${linked('second_cut')}</article></div>`;
+  if(existingPanel)target.querySelector('.codex-page-heading').after(existingPanel);
 }
-

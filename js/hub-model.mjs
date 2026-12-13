@@ -1,3 +1,4 @@
+import {customDisplay,withPlanDefaults} from './task-links.mjs';
 import {layoutDeadline} from './project-plan.mjs';
 // Read-only projections. Existing Firebase keys and records remain authoritative.
 export const EVENT_DATE = '2027-05-29';
@@ -16,18 +17,19 @@ export function budgetSummary(data) {
     unpriced: rows.filter(row => !completeAsset(row) && row.status !== 'Optional' && !/enthalten|kein zweiter/i.test(row.note||'') && money(row.planned) === 0).length};
 }
 export function taskModel(phases, state = {}, custom = {}) {
+  state=withPlanDefaults(phases,state);
   const tasks = [];
   for (const phase of phases) {
     phase.categories.forEach((category, ci) => {
       category.tasks.forEach((task, ti) => {
         const key = task.id || `${phase.id}_c${ci}_t${ti}`;
-        if (!state[key]?.deleted) tasks.push({...task, ...state[key], key, phaseId: phase.id, category: category.title});
+        if (!state[key]?.deleted) tasks.push({...task, done:false, status:"open", ...state[key], key, phaseId: phase.id, category: category.title});
       });
     });
   }
   for (const row of records(custom)) {
     const key = `custom_${row.key}`;
-    if (!state[key]?.deleted) tasks.push({...row, ...state[key], key});
+    if (!state[key]?.deleted) tasks.push({...customDisplay(row), ...state[key], key});
   }
   return tasks.map(t=>t.key==='plan2_lageplan_final'?{...t,due:layoutDeadline(state)}:t);
 }

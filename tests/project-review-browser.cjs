@@ -18,7 +18,7 @@ const ratio=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.0
   await context.addInitScript({content:'localStorage.setItem("wf_user","Darstellungstest"); window.__fixture='+JSON.stringify(fixture)+';'});
   await context.route('**/*',route=>{const u=route.request().url();if(u.startsWith(base))return route.continue();if(u.includes('firebase-app.js'))return route.fulfill({contentType:'application/javascript',body:'export const initializeApp=()=>({});'});if(u.includes('firebase-database.js'))return route.fulfill({contentType:'application/javascript',body:stub});return route.abort();});
   for(const embedded of [false,true]){
-   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+   const page=await context.newPage();page.on('pageerror',e=>{console.error(e);errors.push(e.message)});
    await page.goto(base+'/'+(embedded?'index.html?view=assets':'ausstattung.html')+'#test_event_123456789012345');
    if(embedded)await page.locator('#equipmentFrame').waitFor({state:'visible'});
    const surface=embedded?page.frameLocator('#equipmentFrame'):page;
@@ -39,6 +39,24 @@ const ratio=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.0
    if(embedded){await page.evaluate(()=>APP.switchView('budget'));await page.locator('#winterAudit').waitFor({state:'visible'});assert.match(await page.locator('#winterAudit').innerText(),/4\.333,84/);await page.evaluate(()=>APP.switchView('tasks'));assert.match(await page.locator('[data-key="winter_runensteine"]').getAttribute('data-phase-id'),/phase1/);assert.match(await page.locator('[data-key="winter_fotopranger"]').getAttribute('data-phase-id'),/phase2/);}
    results.push({width,colorScheme,embedded,minContrast:Math.min(...checks.map(c=>c.ratio)),horizontalOverflow:false,filters:true});
    assert.equal(await page.evaluate(()=>window.top.__writes?.length||0),0,'read-only load must not rewrite completed migrations');
+   if(embedded&&width===360&&colorScheme==='light'){
+    const view=name=>page.evaluate(v=>APP.switchView(v),name);
+    const linked=(section,key)=>page.locator(section+' .linked-row').filter({has:page.locator('[data-record="'+key+'"]')});
+    await view('assets');
+    await page.locator('#equipmentView .linked-tasks summary').click();
+    await linked('#equipmentView','coord_grill').locator('input').click();
+    assert.equal(await page.locator('.task.done[data-key="coord_grill"]').count(),1);
+    await view('food');
+    await page.locator('#foodView .linked-tasks summary').click();
+    assert.equal(await linked('#foodView','coord_grill').locator('input').isChecked(),true);
+    await linked('#foodView','coord_grill').locator('input').click();
+    assert.equal(await page.locator('.task.done[data-key="coord_grill"]').count(),0);
+    assert.equal(await linked('#equipmentView','coord_grill').locator('input').isChecked(),false);
+    assert.equal(await page.locator('.task.done[data-key="grounds_ppe"]').count(),1);
+    assert.equal(await page.locator('.task[data-key="winter_offen_13"]').count(),0);
+    assert.equal(await page.locator('#shoppingList').getByText(/Kein Einkaufsauftrag/).count(),6);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   }
    await page.close();
   }
   await context.close();

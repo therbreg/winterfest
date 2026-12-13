@@ -22,6 +22,7 @@ import {replaceEventPlan} from "./js/event-plan.mjs";
 import {integrateGrounds, ensureGroundsPlan, GROUNDS_CATEGORY, GROUNDS_FRAME, FIRST_CUT_RESERVE, firstCutRange} from "./js/grounds-plan.mjs";
 import {ensureProjectReview} from "./js/project-review.mjs";
 import {hasModernProject} from "./js/migration-policy.mjs";
+import {views,taskViews,shoppingReview,customDisplay,withPlanDefaults,pastCompletions} from './js/task-links.mjs';
 import {buildProjectPlan, layoutDeadline} from "./js/project-plan.mjs";
 import {renderWinterAudit} from "./js/winter-audit.mjs";
 import {integrateFood} from "./js/food-plan.mjs";
@@ -957,7 +958,7 @@ async function ensureDecorationPlanData() {
 
 function bindFirebase() {
   bindValue("tasks", data => {
-    window._taskData = data;
+    window._taskData = withPlanDefaults(PHASES_DATA,data);
     applyLegacyAliases(window._taskData, window._allComments);
     window._tasksLoaded = true;
     maybeMigrateLegacyTaskData();
@@ -983,9 +984,9 @@ function bindFirebase() {
   bindValue("decisions", data => { window._decisions = data; renderDecisions(data); renderDashboard(); });
   bindValue("budget", data => { window._budget = data; renderBudget(data); renderDashboard(); updateFood(window._foodPlan,window._taskData,data); });
   bindValue("assets/essen_gesamt/foodPlan", data => { window._foodPlan = data; updateFood(data,window._taskData,window._budget); });
-  bindValue("assets", data => { window._assets = data; renderBudget(window._budget); renderDashboard(); });
+  bindValue("assets", data => { window._assets = data; renderShopping(window._shopping); renderBudget(window._budget); renderDashboard(); });
   bindValue("shopping", data => { window._shopping = data; renderShopping(data); renderDashboard(); });
-  bindValue("helpers", data => { window._helpers = data; renderHelpers(data); renderDashboard(); });
+  bindValue("helpers", data => { window._helpers = data; refreshHelperOptions(); applyTaskState(); renderHelpers(data); renderDashboard(); });
   bindValue("tentLeads", data => { window._tentLeads = data; renderTentLeads(data); renderDashboard(); });
   bindValue("customTasks", data => { window._customTasks = data; buildUI(); updateProgress(window._taskData); renderDashboard(); renderBudget(window._budget); });
 }
@@ -1013,7 +1014,7 @@ function applyTaskState() {
     const isDeleted = s.deleted === true;
     el.classList.toggle("task-deleted", isDeleted);
     if (isDeleted) return;
-    const status = validStatus(s.status || (s.done ? "done" : "open"));
+    const status = s.done ? "done" : validStatus(s.status || "open");
     const isDone = !!s.done || status === "done";
     const dueValue=el.dataset.key==="plan2_lageplan_final"?layoutDeadline(data):Object.prototype.hasOwnProperty.call(s,"due")?s.due:(el.dataset.defaultDue||"");
     el.classList.toggle("done", isDone);
@@ -1035,6 +1036,8 @@ function applyTaskState() {
     const meta = el.querySelector(".task-meta");
     if (meta) {
       const parts = [];
+      const helper=window._helpers?.[s.helperKey];
+      if(helper)parts.push([helper.role,helper.person,helper.time,helper.done?'Zusage bestätigt':'Zusage offen'].filter(Boolean).join(" · "));
       if (s.responsible) parts.push("Zuständig: "+s.responsible);
       if (dueValue) parts.push("Fällig: "+dateStr(dueValue)+(Object.prototype.hasOwnProperty.call(s,"due")?" · manuell":" · Plantermin"));
       if (s.tag) parts.push("Tag: "+s.tag);
@@ -1271,17 +1274,22 @@ function renderShopping(data) {
   const stats = document.getElementById("shoppingStats");
   if (!list) return;
   const items = Object.entries(data || {}).filter(([,value])=>!value?.archived).map(([key,value])=>({key,...value})).sort((a,b)=>(a.bought===true)-(b.bought===true)||(b.ts||0)-(a.ts||0));
+  for(const i of items)i.review=!i.bought&&shoppingReview(i.key,data,window._assets||{});
   const bought = items.filter(i=>i.bought).length;
-  if (stats) stats.innerHTML = `<span>${bought} / ${items.length} gekauft</span>`;
+  const review = items.filter(i=>i.review).length;
+  items.sort((a,b)=>Number(!!a.review)-Number(!!b.review));
+  if (stats) stats.innerHTML = `<span>${items.length-bought-review} offen · ${bought} gekauft · ${review} zum Abgleich</span>`;
   list.innerHTML = items.length ? items.map(i=>`<article class="mini-card ${i.bought?"done-card":""}">
       <div>
         <span class="doc-cat">${esc(i.category||"Sonstiges")}</span>
         <h3>${esc(i.item||"Ohne Titel")}</h3>
+        ${i.review?`<p><strong>Kein Einkaufsauftrag · ${esc(i.review)}</strong></p>`:""}
         <p>Menge: ${esc(i.qty||"?")} · Zuständig: ${esc(i.responsible||"?")}</p>
         <p class="doc-note">${esc(i.note||"")}</p>
         <p class="doc-meta">${esc(i.by||"?")} · ${ts2str(i.ts)}${i.updatedAt ? ` · bearbeitet ${ts2str(i.updatedAt)}` : ""}</p>
         <details class="edit-details">
           <summary>Einkaufsposten bearbeiten</summary>
+          ${i.review||i.reviewed?`<label class="tiny-check"><input type="checkbox" ${i.reviewed?"checked":""} onchange='APP.updateShoppingField(${JSON.stringify(i.key)}, "reviewed", this.checked)'> Geprüft und weiterhin zu kaufen</label>`:""}
           <div class="inline-edit-grid">
             <label>Artikel <input type="text" maxlength="80" value="${esc(i.item || "")}" onchange='APP.updateShoppingField(${JSON.stringify(i.key)}, "item", this.value)'></label>
             <label>Menge <input type="text" maxlength="60" value="${esc(i.qty || "")}" onchange='APP.updateShoppingField(${JSON.stringify(i.key)}, "qty", this.value)'></label>
@@ -1384,7 +1392,7 @@ function renderDashboard() {
     tasks:window._taskData, customTasks:window._customTasks,
     assets:window._assets, budget:window._budget, shopping:window._shopping,
     pins:window._pins, documents:window._documents, decisions:window._decisions,
-    tentLeads:window._tentLeads
+    tentLeads:window._tentLeads, helpers:window._helpers
   });
 }
 
@@ -1483,6 +1491,16 @@ function taskTitleByKey(key) {
   return el ? el.textContent.trim() : "Aufgabe";
 }
 
+function helperOptions(selected) {
+  return '<option value="">Keine Helferrolle</option>'+Object.entries(window._helpers||{}).map(([id,h])=>
+    '<option value="'+esc(id)+'" '+(id===selected?'selected':'')+'>'+esc([h.role,h.person,h.time,h.done?'Zusage bestätigt':'Zusage offen'].filter(Boolean).join(' · '))+'</option>').join('');
+}
+function refreshHelperOptions(){
+  document.querySelectorAll('.task-helper').forEach(el=>{
+    el.innerHTML=helperOptions(window._taskData[el.closest('.task').dataset.key]?.helperKey);
+  });
+}
+
 function renderTaskItem(ul, key, task, prioLabel, isCustom = false, context = {}) {
   const li=document.createElement("li");
   li.className="task draggable-task" + (isCustom ? " custom-task" : "");
@@ -1525,6 +1543,18 @@ function renderTaskItem(ul, key, task, prioLabel, isCustom = false, context = {}
         ${task.note?`<p><strong>Aktueller Stand:</strong> ${esc(task.note)}</p>`:''}
       </div>`:''}
     </details>`;
+  const saved=window._taskData[key]||{};
+  const linked=taskViews({...task,...saved,key,phaseId:context.phaseId});
+  const links=document.createElement('div');
+  links.className='task-links';
+  links.innerHTML='<strong>Auch anzeigen in</strong>'+Object.entries(views).map(([id,label])=>
+    '<label><input type="checkbox" value="'+id+'" '+(linked.includes(id)?'checked':'')+'>'+label+'</label>').join('')+
+    '<select aria-label="Helferrolle" class="task-helper">'+helperOptions(saved.helperKey)+'</select>';
+  links.onchange=e=>{
+    if(e.target.matches('select'))window.APP.updateTaskMeta(key,'helperKey',e.target.value);
+    else window.APP.updateTaskMeta(key,'linkedViews',Array.from(links.querySelectorAll('input:checked'),el=>el.value).join(',')||'-');
+  };
+  li.querySelector('.task-details').append(links);
   if (task.sections) {
     const details=document.createElement('details');
     details.className='task-plan-details';
@@ -1571,7 +1601,7 @@ window.APP = {
 
   updateTaskMeta(key, field, value) {
     if (!currentUser) { pendingCb=()=>window.APP.updateTaskMeta(key, field, value); window.APP.showName(); return; }
-    if (!["responsible","due","tag"].includes(field)) return;
+    if (!["responsible","due","tag","linkedViews","helperKey"].includes(field)) return;
     update(ref(db,dbPath(`tasks/${key}`)), {[field]: String(value || "").trim().slice(0,80), updatedBy: currentUser, updatedAt: Date.now()});
   },
 
@@ -1915,9 +1945,10 @@ window.APP = {
   },
   updateShoppingField(key, field, value) {
     if (!currentUser) { pendingCb=()=>window.APP.updateShoppingField(key, field, value); window.APP.showName(); return; }
-    if (!["item","qty","category","responsible","note","bought"].includes(field)) return;
+    if (!["item","qty","category","responsible","note","bought","reviewed"].includes(field)) return;
     const patch = {updatedBy: currentUser, updatedAt: Date.now()};
-    if (field === "bought") {
+    if (field === "reviewed") patch.reviewed=!!value;
+    else if (field === "bought") {
       patch.bought = !!value;
       patch.boughtBy = value ? currentUser : null;
       patch.boughtAt = value ? Date.now() : null;
@@ -2108,11 +2139,11 @@ function buildUI() {
         allTasks.push({key, task:{...task, _baseOrder: ti + 1}, isCustom:false, baseOrder:ti+1, categoryTitle:cat.title, phaseId:phase.id, categoryIndex:ci});
       });
       Object.entries(window._customTasks || {})
-        .map(([customId, value]) => ({customId, ...value}))
+        .map(([customId, value]) => ({customId, ...customDisplay(value)}))
         .filter(task => {
           if (task.phaseId !== phase.id) return false;
           const rawIndex = Number(task.categoryIndex || 0);
-          const normalizedIndex = Number.isFinite(rawIndex) && rawIndex >= 0 && rawIndex < phase.categories.length ? rawIndex : phase.categories.length - 1;
+          const normalizedIndex = Number.isFinite(rawIndex) && rawIndex >= 0 && rawIndex < phase.categories.length ? rawIndex : phase.categories.findIndex(c=>c.title.includes("Freie Zusatzaufgaben"));
           return normalizedIndex === ci;
         })
         .forEach((task,idx) => {
@@ -2172,6 +2203,20 @@ function buildUI() {
       container.appendChild(div);
     }
   });
+  const activeKeys=new Set([...container.querySelectorAll('.task[data-key]')].map(el=>el.dataset.key));
+  const historyRows=pastCompletions(window._taskData,activeKeys);
+  if(historyRows.length){
+    const archive=document.createElement('details');
+    archive.className='linked-tasks';
+    archive.innerHTML='<summary>Frühere Erledigungsvermerke · '+historyRows.length+'</summary>'+
+      '<p>Aus früheren Planständen. Mehrere Einträge können dieselbe Aufgabe betreffen. Sie zählen nicht zum aktuellen Fortschritt.</p>';
+    for(const [key,row] of historyRows){
+      const line=document.createElement('p');
+      line.textContent=[row.text||row.title||key,LEGACY_TASK_MIGRATIONS[key],row.by,row.at&&ts2str(row.at)].filter(Boolean).join(' · ');
+      archive.append(line);
+    }
+    container.append(archive);
+  }
   applyTaskState();
 }
 
@@ -2639,6 +2684,7 @@ footer{text-align:center;padding:2rem;border-top:1px solid var(--rule);font-fami
 
 </style>
 <link rel="stylesheet" href="./styles/codex.css">
+<link rel="stylesheet" href="styles/task-panel.css">
 </head>
 <body class="codex-hub" data-view="overview">
 <div id="hubStartup" role="status"><p>Planung wird geladen …</p><p>Falls diese Anzeige bestehen bleibt, prüfe die Verbindung und lade die Seite erneut.</p><noscript>Bitte JavaScript aktivieren, um die Planung zu öffnen.</noscript></div>

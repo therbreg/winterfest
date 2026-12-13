@@ -1,0 +1,14 @@
+.linked-tasks {margin:1rem 0;border:1px solid currentColor;border-radius:12px;min-width:0;overflow-wrap:anywhere}
+.linked-tasks summary {cursor:pointer;padding:1rem;font-weight:700}
+.linked-tasks .linked-list {max-height:55vh;overflow:auto}
+.linked-tasks .linked-row {display:flex;align-items:center;gap:.8rem;margin:0 1rem;border-top:1px solid #93826466}
+.linked-row input[type=checkbox],.task-links input[type=checkbox] {width:1.15rem;height:1.15rem;flex:none;cursor:pointer}
+.linked-row :is(button,a) {display:block;text-align:left;background:none;color:inherit;min-width:0;flex:1;padding:.8rem 0;white-space:normal;overflow-wrap:anywhere;border:none;font:inherit;cursor:pointer}
+.linked-row small {display:block;margin-top:.3rem}
+.linked-row :is(button,a):hover strong {text-decoration:underline}
+.task-links {display:flex;gap:.6rem;flex-wrap:wrap;margin:.6rem 0}
+.task-links label {display:flex;align-items:center;gap:.35rem}
+.task-links select {max-width:100%}
+
+.linked-tasks .linked-row[hidden]{display:none}
+.linked-tasks input[type=search]{box-sizing:border-box;width:calc(100% - 2rem);margin:0 1rem .7rem;padding:.65rem;color:inherit;background:transparent;border:1px solid currentColor;border-radius:.5rem}

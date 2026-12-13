@@ -61,6 +61,7 @@
 </style>
 <link rel="stylesheet" href="./styles/codex.css">
 <script src="./js/equipment-bridge.js" defer></script>
+<link rel="stylesheet" href="styles/task-panel.css">
 </head>
 <body class="equipment-page">
 <div id="setup" class="setup hidden">
@@ -82,6 +83,9 @@
   </main>
 </div>
 <script type="module">
+import {renderPanel} from './js/task-panel.mjs';
+import {taskModel} from './js/hub-model.mjs';
+import {buildProjectPlan} from './js/project-plan.mjs';
 import { activeAssets as selectActiveAssets } from "./js/hub-model.mjs";
 import { optionalAssets as selectOptionalAssets } from "./js/hub-model.mjs";
 import {ensureProjectReview} from "./js/project-review.mjs";
@@ -1100,7 +1104,7 @@ function card(i){
     </div>
 
     ${i.next
-      ?`<p class="next"><strong>Nächster Schritt:</strong> ${esc(i.next)}</p>`
+      ?`<p class="next"><strong>Nächster Schritt:</strong> ${esc(i.key==='zauberflaschen' && i.status==='Gekauft' && i.next==='Geeignete lebensmittelechte Flaschen auswählen und bestellen'?'Bestellte Stückzahlen mit dem Bestand abgleichen.':i.next)}</p>`
       :""
     }
 
@@ -1533,6 +1537,15 @@ document.getElementById("stats").addEventListener("click",event=>{
 });
 document.getElementById("reset").onclick=()=>{quickFilter="";["search","filterArea","filterStatus","filterType"].forEach(id=>document.getElementById(id).value="");render();};
 
+if(new URLSearchParams(location.search).get('embedded')!=='1'){
+ const plan=buildProjectPlan(),state={};
+ for(const name of ['tasks','customTasks','helpers']){
+  onValue(ref(db,dbPath(name)),snap=>{
+   state[name]=snap.val()||{};
+   if(state.tasks&&state.customTasks)renderPanel(document.getElementById('stats'),'assets',taskModel(plan,state.tasks,state.customTasks),state.helpers);
+  });
+ }
+}
 onValue(ref(db,dbPath("assets")),s=>{assets=s.val()||{};render();sync("Firebase verbunden","ok");},e=>sync("Firebase-Fehler: "+e.message,"err"));
 onValue(ref(db,dbPath("budget")),s=>{budget=s.val()||{};render();});
 onValue(ref(db,dbPath("shopping")),s=>{shopping=s.val()||{};render();});

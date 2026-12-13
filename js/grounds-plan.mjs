@@ -13,7 +13,7 @@ export const groundsTasks = [
     ['Zusage',['Zugfahrzeug und Fahrer sind verbindlich zugesagt','Der Freund begleitet die Rückgabe am Montag']]
   ],'prio-1',{area:'Logistik',planStatus:'geklärt',status:'done',done:true,note:'Geeigneter Anhänger, Zurrgurte und Benzinkanister sind vorhanden. Zugfahrzeug, Fahrer und gemeinsame Montagsrückgabe sind bestätigt.',checklistVersion:'v6_'}),
   task('machines','Schwamborn-Reservierung anpassen','Sofort','Nur AS 901 für zwei Tage bestätigen',[
-    ['Reservierung anpassen',['Zwei Trimmer aus der Schwamborn-Reservierung streichen','Nur AS 901 für Samstagmorgen bis Montagmorgen bestätigen','Einhell GC-BC 25/1 I AS und GC-BC 52 I AS sind gekauft','2-Takt-Öl und Ersatzfäden sind gekauft','Vor dem Einsatz 1:40-Kraftstoffgemisch vorbereiten']],
+    ['Reservierung anpassen',['Zwei Trimmer aus der Schwamborn-Reservierung streichen','Nur AS 901 für Samstagmorgen bis Montagmorgen bestätigen und bei Abholung Kraftstoffbedarf klären','Einhell GC-BC 25/1 I AS und GC-BC 52 I AS sind gekauft','2-Takt-Öl und Ersatzfäden sind gekauft','Vor dem Einsatz 1:40-Kraftstoffgemisch vorbereiten']],
     ['Bei Übergabe',['Nur den AS 901 prüfen und Rückgaberegelung klären','Bedienung, Kraftstoffart, Tankfüllung und sichtbare Vorschäden prüfen']]
   ],'prio-1',{checklistVersion:'v7_',note:'Nur der AS 901 bleibt als Mietgerät. Planwert rund 300 € brutto für zwei Tage. Die beiden Motorsensen wurden gekauft.'}),
   task('ppe','PSA-Abfrage bei allen Helfern durchführen','Erledigt','Helferbedarf geklärt · keine zusätzlichen Wünsche gemeldet',[
@@ -87,7 +87,7 @@ const groundsBudgetLinks={grounds_machines:['grounds_machines','grounds_motorsen
 groundsTasks.forEach(item=>{item.tag='Gelände & Grünschnitt';if(groundsBudgetLinks[item.id])item.budgetKeys=groundsBudgetLinks[item.id];});
 const GROUNDS_PHASES={phase3:['transport','machines','ppe','tools','shopping','food','thursday','friday','dixi','first_cut','saturday','sunday','monday','review','measure','photos','model'],phase4:['layout','sanitary'],phase6:['spring'],phase7:['second_cut']};
 export function integrateGrounds(phases){for(const [phaseId,ids] of Object.entries(GROUNDS_PHASES)){const phase=phases.find(row=>row.id===phaseId);if(!phase||phase.categories.some(row=>row.groundsPlan===true))continue;const freeIndex=phase.categories.findIndex(row=>row.title.includes('Freie Zusatzaufgaben'));phase.categories.splice(freeIndex<0?phase.categories.length:freeIndex,0,{title:'🌿 Gelände & Grünschnitt',groundsPlan:true,tasks:ids.map(id=>groundsTasks.find(row=>row.id===`grounds_${id}`)).filter(Boolean)});}}
-export const groundsMilestones=[['Januar / Februar 2027 · Termin offen',['first_cut']],['Direkt danach',['review','measure','photos']],['Nach Grundfreilegung',['model','layout']],['27.05.2027 · vor Lageraufbau',['second_cut']],['April / Mai 2027',['spring']]].map(([time,ids])=>({time,tasks:ids.map(id=>groundsTasks.find(row=>row.id===`grounds_${id}`))}));
+export const groundsMilestones=[['Januar / Februar 2027 · Termin offen',['first_cut']],['Direkt danach',['review','measure','photos']],['Nach Grundfreilegung',['model','layout']],['April / Mai 2027',['spring']],['27.05.2027 · vor Lageraufbau',['second_cut']]].map(([time,ids])=>({time,tasks:ids.map(id=>groundsTasks.find(row=>row.id===`grounds_${id}`))}));
 
 const cost=(item,min,max,type,status,next,note,source='noch offen')=>({area:GROUNDS_CATEGORY,item,planned:max,actual:0,rangeMin:min,rangeMax:max,type,status,next,note,source,qty:'',due:''});
 export const groundsAssets={

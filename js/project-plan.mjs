@@ -1,3 +1,4 @@
+import {followUps} from './task-links.mjs';
 // Authoritative monthly view. Stable ids connect every revision to Firebase history.
 import {EVENT_PHASES} from './event-plan.mjs';
 import {integrateGrounds} from './grounds-plan.mjs';
@@ -29,7 +30,7 @@ const additions=[
  extra('review_anchor_design','Verankerung und Aussteifung aller Kulissen nach Lageplan und Bodenprüfung planen','phase4','2027-03-20',['plan2_lageplan_final','review_access_survey'],['pfosten','kulissen_seile','reparaturkoffer']),
  extra('review_stability_test','Standfestigkeit, Verbindungen und Verankerung von Pranger, Tor und Kulissen beim Probeaufbau prüfen','phase5','2027-04-25',['winter_fotopranger','entrance_build','review_anchor_design']),
  extra('review_games_test','Sämtliche Spielsysteme und Wettkämpfe einschließlich Mühle, Fuchs und Gänse, Bogen und Axtwurf testen','phase5','2027-04-25',['winter_muehlebrett','winter_offen_8']),
- extra('review_sanitary_booking','Professionelle Dixi-Entleerung vor dem Fest terminieren; Zugang und Leistungsumfang bestätigen','phase6','2027-05-20',['reserve_toilet_trailer'],['grounds_sanitary']),
+ extra('review_sanitary_booking','Professionelle Dixi-Entleerung vor dem Fest terminieren; Zugang und Leistungsumfang bestätigen','phase6','2027-05-20',['grounds_sanitary'],['grounds_sanitary']),
  extra('review_weather_safety','Wetterkonzept, Rettungswege, Materialtransport und Sicherheitsplan abschließend prüfen','phase6','2027-05-23',['plan2_lageplan_final','review_access_decision']),
  extra('review_kitchen_setup','Küche, Feuerstelle und Kochmaterial fertig aufbauen und kontrollieren','phase7','2027-05-28',['grounds_second_cut','food_equipment_buy']),
  extra('review_sanitary_after','Ab 30.05.: erneuten Entleerungsbedarf prüfen und gegebenenfalls Entsorgung beauftragen','phase8','2027-05-31',[],['sanitary_reserve']),
@@ -57,10 +58,10 @@ const detail={
  add_consumables_to_list:{text:'Nach Kücheninventur nur fehlende Servietten, Küchenrolle und Müllbeutel beschaffen; vorhandenes Geschirr nutzen, kein pauschaler Einwegbesteckkauf'},
  toilet_trailer_terms:{text:'QUIXX24 und alternativ KLEE kontaktieren: Fremdtank-Entleerung, Zufahrt, maximale Schlauchentfernung und Angebot abfragen',dependencies:[],note:'Kontaktdaten und Quellen im Sanitärbereich. Planwerte sind keine Angebote; noch keine Kontaktaufnahme bestätigt.'},
  now_dixie_zustand:{text:'Vorhandene mobile Toilettenkabine: bisherigen Zustandscheck dokumentieren; Detailprüfung für Nutzung und Entleerung folgt'},
- reserve_toilet_trailer:{text:'Angebot für Entleerung der vorhandenen Kabine einholen und Hauptlösung freigeben; Mietlösung nur als Fallback',dependencies:['toilet_trailer_terms','review_sanitary_ownership','review_access_survey'],note:'Keinen Toilettenwagen und keine zweite Kabine als feste Beschaffung bestellen.'},
+ reserve_toilet_trailer:{text:'Entleerungsangebot mit Zugang, Leistungsumfang und Sanitärbudget abgleichen',dependencies:['toilet_trailer_terms','review_sanitary_ownership','review_access_survey'],note:'Keinen Toilettenwagen und keine zweite Kabine als feste Beschaffung bestellen.'},
  sanitary_requirements:{text:'Entleerbarkeit, Kapazität, Handwaschen, Licht und Rettungszugang für vorhandenes Dixi planen',dependencies:['review_sanitary_ownership','review_access_survey']},
  grounds_sanitary:{text:'Vorhandenes Dixi als Hauptlösung bestätigen; nur bei Nichteignung Mietfallback kalkulieren',dependencies:['reserve_toilet_trailer'],note:'Hauptlösung 300 € vorläufig, Fallback nicht gleichzeitig im Kernbudget.'},
- sanitary_delivery_check:{text:'Dixi-Entleerung und anschließende Reinigung kontrollieren; Handwaschstation, Seife, Papier und Beleuchtung vorbereiten',dependencies:['review_sanitary_booking'],budgetKeys:['grounds_dixi','sanitary_handwash'],note:'Vorhandene Kabine; keine Liefer- oder Abholaufgabe.'},
+ sanitary_delivery_check:{text:'Abschlusskontrolle der Kabine nach Entleerung, Reinigung und Einrichtung der Handwaschstation',dependencies:['review_sanitary_booking','coord_wash'],budgetKeys:['grounds_dixi','sanitary_handwash'],note:'Vorhandene Kabine; keine Liefer- oder Abholaufgabe.'},
  grounds_dixi:{text:'Vorhandene Kabine für Arbeitseinsatz reinigen; bei Bedarf fachgerechte Entleerung abstimmen',dependencies:['toilet_trailer_terms'],note:'Keine Eigenentsorgung. Bestätigte Ergebnisse des bisherigen Arbeitseinsatzes bleiben erhalten.'},
  grounds_measure:{dependencies:['grounds_first_cut']},grounds_photos:{dependencies:['grounds_first_cut']},
  grounds_model:{dependencies:['grounds_measure','grounds_photos'],timing:'Nach Vermessung und Fotos · Januar/Februar'},
@@ -102,7 +103,7 @@ export function buildProjectPlan(){
   const phaseId=override.phase||task.phase||defaultMap[origin]||'phase2';
   const phase=result.find(p=>p.id===phaseId),month=MONTHS.find(p=>p[0]===phaseId);
   const item={...task,...override,due:override.due??task.due??month[3]};delete item.phase;
-  if(phaseId==='phase3'&&!override.due&&!task.due)item.timing='Januar/Februar 2027; Termin nach Grünschnitt abstimmen';
+  if(phaseId==='phase3'&&!item.timing&&!item.due)item.timing='Januar/Februar 2027; Termin nach Grünschnitt abstimmen';
   if(task.id==='grounds_first_cut')item.timing='Januar/Februar 2027; genauer Termin offen';
   if(!assignments[task.id]&&!detail[task.id]?.due&&item.due&&item.due<'2026-12-01')item.due=month[3];
   const title=phaseId==='phase8'?(item.due>'2027-05-29'?'Abbau & Abschluss ab 30.05.':'Veranstaltung · 29.05.'):phaseId==='phase6'&&item.due>'2027-05-23'?'Letzte Beschaffungen · 24.–26.05.':phaseId==='phase7'?item.due==='2027-05-27'?'Donnerstag · Schnitt und Hauptaufbau':'Freitag · Fertigstellen und prüfen':item.area||item.tag||'Projektaufgaben';
@@ -110,7 +111,11 @@ export function buildProjectPlan(){
  };
  for(const p of seed)for(const c of p.categories)for(const task of c.tasks)add(task,p.id);
  for(const task of additions)add(task);
- for(const phase of result)phase.categories.push({title:'➕ Freie Zusatzaufgaben',tasks:[]});
+ for(const phase of result){
+  phase.categories.push({title:'➕ Freie Zusatzaufgaben',tasks:[]});
+  const tasks=followUps.filter(t=>t.phase===phase.id).map(t=>({...t,dependencies:[]}));
+  if(tasks.length)phase.categories.push({title:'Organisation & Abstimmung',tasks});
+ }
  // Dependency aliases refer to retained tasks, never to removed food or rental tasks.
  const alias={apr_kuecheninventur:'food_inventory',apr_mengenplanung:'food_quantities',plan2_essenskonzept:'food_menu_freeze'};
  for(const task of result.flatMap(p=>p.categories.flatMap(c=>c.tasks)))task.dependencies=[...new Set((task.dependencies||[]).map(id=>alias[id]||id))];
