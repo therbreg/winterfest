@@ -1,3 +1,4 @@
+import {layoutDeadline} from './project-plan.mjs';
 // Read-only projections. Existing Firebase keys and records remain authoritative.
 export const EVENT_DATE = '2027-05-29';
 export const CAP = 5000;
@@ -28,7 +29,7 @@ export function taskModel(phases, state = {}, custom = {}) {
     const key = `custom_${row.key}`;
     if (!state[key]?.deleted) tasks.push({...row, ...state[key], key});
   }
-  return tasks;
+  return tasks.map(t=>t.key==='plan2_lageplan_final'?{...t,due:layoutDeadline(state)}:t);
 }
 export function berlinDate(now = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Berlin', year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(now);

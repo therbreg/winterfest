@@ -1,3 +1,4 @@
+import {hasModernProject} from './migration-policy.mjs';
 export const PLAN_VERSION='2026-09-28-grounds-motorsenses-v14';
 const core=(area,item,planned,extra={})=>({area,item,planned,actual:0,status:'Geplant',budgetClass:'core',...extra});
 const optional=(area,item,planned,extra={})=>({area,item,planned,actual:0,status:'Optional',budgetClass:'optional',...extra});
@@ -88,6 +89,7 @@ async function updateByCollection({update,ref,db,dbPath},patch){
 }
 
 export async function ensureCurrentProcurementPlan({get,ref,update,db,dbPath}){
+  if(await hasModernProject({get,ref,db,dbPath}))return;
   const marker=(await get(ref(db,dbPath('assetMeta/currentBudgetPackVersion')))).val();
   if(marker===PLAN_VERSION)return;
   const [assetSnap,budgetSnap,shoppingSnap,decisionSnap]=await Promise.all([get(ref(db,dbPath('assets'))),get(ref(db,dbPath('budget'))),get(ref(db,dbPath('shopping'))),get(ref(db,dbPath('decisions')))]);

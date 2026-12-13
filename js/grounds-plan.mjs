@@ -1,3 +1,4 @@
+import {hasModernProject} from './migration-policy.mjs';
 // Shared planning content; operational state stays in the existing Firebase collections.
 export const GROUNDS_CATEGORY = 'Gelände & Grünschnitt';
 export const GROUNDS_FRAME = 1500;
@@ -24,7 +25,7 @@ export const groundsTasks = [
   task('shopping','Fehlendes Material und PSA besorgen','Nach Bestands- und PSA-Abfrage','Nur tatsächliche Lücken kaufen',[
     ['Nur bei tatsächlichem Bedarf',['Reinigungszeug und große Müllsäcke','Eventuell fehlende Schutzbrillen','Fehlendes Erste-Hilfe-Verbrauchsmaterial','Klebeband, Kabelbinder oder Planen nur bei Bedarf']]
   ],'prio-1',{checklistVersion:'v7_',note:'Motorsensen, Öl, Ersatzfäden und eigene Arbeitshandschuhe sind bereits gekauft. Keine weiteren Käufe auf Verdacht.'}),
-  task('food','Helferverpflegung vorbereiten','Donnerstag und Freitag','Arbeitsverpflegung · 70–100 €',[
+  task('food','Helferverpflegung vorbereiten','Donnerstag und Freitag','Arbeitsverpflegung · 100 € Planbudget',[
     ['Versorgung',['Mindestens 12–15 Liter Trinkwasser für den Arbeitstag einplanen; bei Wärme mehr','Quelle ausschließlich gegebenenfalls als Brauchwasser nutzen','10–15 Brötchen, vegane Beläge, Margarine, optional Hummus, Obst, Müsliriegel und etwas Salziges bereitstellen','Kühlpflichtige Lebensmittel und Tomatensauce in Kühlbox / Kühltasche transportieren','Beläge separat mitnehmen; Brötchen nicht zwingend vorab schmieren']],
     ['Samstagmittag',['Ca. 8 einfache vegane Pizzen: Margherita und vegane Salami','Teiglinge morgens aus der Kühlung nehmen, in Ballenboxen transportieren und schattig akklimatisieren lassen','Falls Ofen oder Organisation ausfallen: unkompliziert Essen beziehungsweise Pizza bestellen']]
   ],'prio-1',{checklistVersion:'v5_'}),
@@ -36,9 +37,9 @@ export const groundsTasks = [
     ['Material',['Nur tatsächlich fehlende Schutzbrillen, Müllsäcke, Reinigungszeug und Kleinkram kaufen','Erste-Hilfe-Kasten kontrollieren, Zeckenzange und Dixi-Zubehör einpacken','Kühlakkus einfrieren und Kühlbox bereitstellen','Nicht gekühlte Ausrüstung gesammelt vorpacken']],
     ['Pizza',['Teig für ca. 8 Pizzen à 240–260 g herstellen und kalt führen','Tomatensauce aus Tomaten, Salz, Olivenöl und Basilikum kurz mixen','Pizzaofen mit vorgesehenem Verlängerungskabel / Kabeltrommel testen','Ofen, Schieber, Kelle, Schneider / Messer, Ballenboxen, Semola, Küchenrolle und Servietten bereitstellen']]
   ],'prio-1',{checklistVersion:'v5_'}),
-  task('dixi','Dixi für den Arbeitseinsatz reinigen','Vor Arbeitsbeginn','Sanitär Grünschnitt geklärt',[
+  task('dixi','Dixi für den Arbeitseinsatz reinigen','Vor Arbeitsbeginn','Vorhandene Kabine · Zustand und Entleerungsbedarf prüfen',[
     ['Reinigung und Ausstattung',['Innenraum, Boden und Kontaktflächen reinigen / desinfizieren','Toilettenpapier und Müllbeutel bereitstellen','Handseife beziehungsweise Handreinigung ermöglichen','Kapazität und hygienischen Zustand prüfen; Auspumpen nur bei tatsächlichem Bedarf']]
-  ],'prio-1',{checklistVersion:'v5_',note:'Die Sanitärplanung für das Event 2027 ist davon getrennt.'}),
+  ],'prio-1',{checklistVersion:'v5_',note:'Vorhandene Kabine auch für das Fest bevorzugt. Reinigung und Handwaschen im gemeinsamen Sanitäransatz berücksichtigen; keine zweite Pauschale.'}),
   task('first_cut','Erster großer Grünschnitt','Januar / Februar 2027 · Termin offen','Komplettes Wochenende · 4–5 Personen',[
     ['Meilenstein',['Grundfreilegung abgeschlossen: Einfahrt, Eventfläche, Campingfläche und nötige Verbindungswege wieder vollständig zugänglich und begehbar. Gelände ist damit noch nicht fertig; Feinschliff folgt im Winter.']]
   ],'prio-1',{checklistVersion:'v5_'}),
@@ -77,14 +78,14 @@ export const groundsTasks = [
   task('spring','Frühjahrspflege','April / Mai 2027','Nur leichte Pflege',[
     ['Pflege',['Gras mähen','Neue Brombeertriebe kleinhalten','Laufwege freihalten','Stolperstellen beseitigen','Aufbauflächen vorbereiten','Kein erneuter großer Rodungseinsatz kurz vor dem Event']]
   ],'prio-2',{checklistVersion:'v5_'}),
-  task('sanitary','Endgültige Sanitärlösung für das Hauptevent festlegen','Bis zur Sanitärentscheidung für den 29.05.2027','Separate Eventplanung',[
-    ['Umsetzung',['Angebote vergleichen','Geeignete Lösung reservieren','Anlieferung, Abholung, Handwaschen, Licht und Verbrauchsmaterial klären']]
+  task('sanitary','Endgültige Sanitärlösung für das Hauptevent festlegen','Bis zur Sanitärentscheidung für den 29.05.2027','Vorhandenes Dixi bevorzugt',[
+    ['Umsetzung',['Angebote vergleichen','Entleerung der vorhandenen Kabine terminieren; Mietlösung nur als Fallback','Zufahrt, Schlauchdistanz, Handwaschen, Licht und Verbrauchsmaterial klären']]
   ],'prio-1',{checklistVersion:'v5_'})
 ];
 
 const groundsBudgetLinks={grounds_machines:['grounds_machines','grounds_motorsenses'],grounds_transport:['grounds_transport'],grounds_shopping:['grounds_shopping'],grounds_food:['grounds_food'],grounds_sanitary:['grounds_sanitary']};
 groundsTasks.forEach(item=>{item.tag='Gelände & Grünschnitt';if(groundsBudgetLinks[item.id])item.budgetKeys=groundsBudgetLinks[item.id];});
-const GROUNDS_PHASES={phase3:['transport','machines','ppe','tools','shopping','food','thursday','friday','dixi','first_cut','saturday','sunday','monday','review','measure','photos'],phase4:['model','layout','sanitary'],phase6:['spring'],phase7:['second_cut']};
+const GROUNDS_PHASES={phase3:['transport','machines','ppe','tools','shopping','food','thursday','friday','dixi','first_cut','saturday','sunday','monday','review','measure','photos','model'],phase4:['layout','sanitary'],phase6:['spring'],phase7:['second_cut']};
 export function integrateGrounds(phases){for(const [phaseId,ids] of Object.entries(GROUNDS_PHASES)){const phase=phases.find(row=>row.id===phaseId);if(!phase||phase.categories.some(row=>row.groundsPlan===true))continue;const freeIndex=phase.categories.findIndex(row=>row.title.includes('Freie Zusatzaufgaben'));phase.categories.splice(freeIndex<0?phase.categories.length:freeIndex,0,{title:'🌿 Gelände & Grünschnitt',groundsPlan:true,tasks:ids.map(id=>groundsTasks.find(row=>row.id===`grounds_${id}`)).filter(Boolean)});}}
 export const groundsMilestones=[['Januar / Februar 2027 · Termin offen',['first_cut']],['Direkt danach',['review','measure','photos']],['Nach Grundfreilegung',['model','layout']],['27.05.2027 · vor Lageraufbau',['second_cut']],['April / Mai 2027',['spring']]].map(([time,ids])=>({time,tasks:ids.map(id=>groundsTasks.find(row=>row.id===`grounds_${id}`))}));
 
@@ -119,7 +120,7 @@ export function groundsSeedPatch(existing,version){
   patch['assetMeta/groundsPlanVersion']=GROUNDS_VERSION;
   return patch;
 }
-export async function ensureGroundsPlan({get,ref,update,db,dbPath}){const [assets,version]=await Promise.all([get(ref(db,dbPath('assets'))),get(ref(db,dbPath('assetMeta/groundsPlanVersion')))]);const patch=groundsSeedPatch(assets.val(),version.val());if(Object.keys(patch).length)await update(ref(db,dbPath('')),patch);}
+export async function ensureGroundsPlan({get,ref,update,db,dbPath}){if(await hasModernProject({get,ref,db,dbPath}))return;const [assets,version]=await Promise.all([get(ref(db,dbPath('assets'))),get(ref(db,dbPath('assetMeta/groundsPlanVersion')))]);const patch=groundsSeedPatch(assets.val(),version.val());if(Object.keys(patch).length)await update(ref(db,dbPath('')),patch);}
 export const legacyFirstCutRange=Object.entries(groundsAssets).filter(([key])=>['grounds_machines','grounds_motorsenses','grounds_fuel','grounds_shopping','grounds_food'].includes(key)).reduce((sum,[,row])=>({min:sum.min+row.rangeMin,max:sum.max+row.rangeMax}),{min:0,max:0});
 
 export const firstCutRange={min:450,max:450};

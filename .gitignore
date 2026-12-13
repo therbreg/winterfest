@@ -1,2 +1,5 @@
 /tests/*.png
 *.local.json
+
+/.local-test/
+/data/browser-review.log

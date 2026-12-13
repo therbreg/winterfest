@@ -13,7 +13,7 @@ test('Plan has stable unique ids, three levels and six visible gates',()=>{
 test('Ground work appears in January/February and second cut before May setup',()=>{
  const phases=structuredClone(EVENT_PHASES);integrateGrounds(phases);
  const placement=Object.fromEntries(phases.flatMap(p=>p.categories.flatMap(c=>c.tasks.filter(t=>t.id.startsWith('grounds_')).map(t=>[t.id,p.id]))));
- assert.equal(placement.grounds_first_cut,'phase3');assert.equal(placement.grounds_model,'phase4');assert.equal(placement.grounds_second_cut,'phase7');assert.equal(placement.grounds_spring,'phase6');
+ assert.equal(placement.grounds_first_cut,'phase3');assert.equal(placement.grounds_model,'phase3');assert.equal(placement.grounds_second_cut,'phase7');assert.equal(placement.grounds_spring,'phase6');
 });
 test('Obsolete tent procurement and duplicate grounds ids are absent',()=>{
  const ids=EVENT_PHASES.flatMap(p=>p.categories.flatMap(c=>c.tasks.map(t=>t.id)));

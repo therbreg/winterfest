@@ -62,7 +62,7 @@
 <link rel="stylesheet" href="./styles/codex.css">
 <script src="./js/equipment-bridge.js" defer></script>
 </head>
-<body>
+<body class="equipment-page">
 <div id="setup" class="setup hidden">
   <h1>Ausstattung verbinden</h1>
   <p>Beim ersten Aufruf einmal den bestehenden Winterfest-Link oder nur den Event-Key eintragen. Danach wird der Key lokal gespeichert.</p>
@@ -74,17 +74,18 @@
   <main class="wrap">
     <section class="hero"><div class="eyebrow">Zentrale Materialsteuerung</div><h1>Ausstattung & Beschaffung</h1><p>Eine Übersicht für Kaufen, Mieten, DIY, vorhandene Ausstattung, offene Anfragen und spätere Bestätigungen. Plan- und Ist-Kosten können direkt in die bestehenden Bereiche Budget und Einkauf übernommen werden.</p></section>
     <div id="stats" class="stats"></div>
-    <div class="toolbar"><input id="search" class="search" type="search" placeholder="Suchen, z.B. Baldachin, Pavillon, Other Ages"><select id="filterArea"><option value="">Alle Bereiche</option></select><select id="filterStatus"><option value="">Alle Status</option></select><select id="filterType"><option value="">Alle Typen</option></select><button id="reset" class="btn secondary" type="button">Filter löschen</button></div>
+    <div class="toolbar"><input id="search" class="search" type="search" placeholder="Suchen, z.B. Kulissenbau, Schabracken, Dixi"><select id="filterArea"><option value="">Alle Bereiche</option></select><select id="filterStatus"><option value="">Alle Status</option></select><select id="filterType"><option value="">Alle Typen</option></select><button id="reset" class="btn secondary" type="button">Filter löschen</button></div>
     <details class="addbox" id="addbox"><summary>Neuen Posten hinzufügen</summary><div class="addgrid"><input id="nItem" class="span2" maxlength="100" placeholder="Gegenstand / Aufgabe"><select id="nArea"></select><select id="nType"></select><select id="nStatus"></select><input id="nSource" maxlength="100" placeholder="Quelle / Anbieter"><input id="nQty" maxlength="60" placeholder="Menge"><input id="nPlanned" type="number" min="0" step="0.01" placeholder="Planpreis EUR"><input id="nActual" type="number" min="0" step="0.01" placeholder="Ist-Kosten EUR"><input id="nDue" type="date"><input id="nNext" class="span2" maxlength="180" placeholder="Nächster Schritt"><textarea id="nNote" class="span4" maxlength="700" placeholder="Notiz, Maße, Transport, Abhängigkeiten"></textarea><div class="actions-row"><button id="add" class="btn" type="button">Posten hinzufügen</button></div></div></details>
     <div id="groups"></div>
-    <p class="footnote"><strong>Budgetstand:</strong> Die Gesamtobergrenze beträgt 5.000 EUR. Der aktuell durch Einzelpositionen belegte Kernbudgetstand beträgt 3.766 EUR; damit verbleiben 1.234 EUR bis zur Obergrenze. Optionale Positionen von derzeit 205 EUR werden separat berechnet und erst später bei ausreichendem Restbudget entschieden.</p>
+    <p class="footnote" id="equipmentBudgetNote"></p>
     <p class="footnote"><strong>Zeltkonzept:</strong> Der eigene 6×6-m-Baldachin inklusive Holzgestänge ist für 600 EUR gekauft und bildet den zentralen Atmosphärenpunkt. Es wird kein zusätzliches Spritgeld eingeplant. Der vorhandene 3×6-m-Pavillon dient als zweiter überdachter Bereich; weitere Baldachin-, Vorhang- oder Schabracken-Leihgaben sind keine notwendigen Kosten.</p>
   </main>
 </div>
 <script type="module">
 import { activeAssets as selectActiveAssets } from "./js/hub-model.mjs";
 import { optionalAssets as selectOptionalAssets } from "./js/hub-model.mjs";
-import { ensureWinterUpdate } from "./js/winter-update.mjs";
+import {ensureProjectReview} from "./js/project-review.mjs";
+import {hasModernProject} from "./js/migration-policy.mjs";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getDatabase, ref, onValue, update, push, remove, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
@@ -175,6 +176,7 @@ function seedRows(){
 }
 
 async function seed(){
+  if(await hasModernProject({get,ref,db,dbPath}))return; // Superseded: preserve modern decisions.
   try{
     const marker=await get(ref(db,dbPath("assetMeta/seedVersion")));
     if(marker.exists())return;
@@ -189,6 +191,7 @@ async function seed(){
 
 // system_asset_tent_plan_migration_20260817
 async function migrateTentPlan(){
+  if(await hasModernProject({get,ref,db,dbPath}))return; // Superseded: preserve modern decisions.
   const version="2026-08-17-v1";
   try{
     const marker=await get(ref(db,dbPath("assetMeta/tentPlanVersion")));
@@ -290,6 +293,7 @@ async function migrateTentPlan(){
 
 // system_asset_cost_plan_migration_20260817
 async function migrateCostPlan(){
+  if(await hasModernProject({get,ref,db,dbPath}))return; // Superseded: preserve modern decisions.
 
   const version="2026-08-17-cost-v2";
 
@@ -565,6 +569,7 @@ async function migrateCostPlan(){
 
 // system_missing_equipment_migration_20260817
 async function migrateMissingEquipment(){
+  if(await hasModernProject({get,ref,db,dbPath}))return; // Superseded: preserve modern decisions.
   const version="2026-08-17-missing-v1";
 
   try{
@@ -730,6 +735,7 @@ async function migrateMissingEquipment(){
 
 // system_final_budget_plan_20260817_v2
 async function migrateFinalBudgetPlan(){
+  if(await hasModernProject({get,ref,db,dbPath}))return; // Superseded: preserve modern decisions.
   const version = "2026-08-19-final-budget-v3";
   try {
     const marker = await get(ref(db, dbPath("assetMeta/finalBudgetPlanVersion")));
@@ -855,6 +861,7 @@ async function migrateFinalBudgetPlan(){
 
 // system_current_procurement_plan_migration_20260903
 async function migrateCurrentProcurementPlan(){
+  if(await hasModernProject({get,ref,db,dbPath}))return; // Superseded: preserve modern decisions.
   const version="2026-09-03-procurement-v3";
   try{
     const marker=await get(ref(db,dbPath("assetMeta/currentProcurementPlanVersion")));
@@ -1261,6 +1268,7 @@ function render(){
 
   const unpriced=activeRows.filter(isUnpriced).length;
 
+  document.getElementById("equipmentBudgetNote").textContent=`Vorläufiger Kernansatz: ${fmt(planned)} · Ist: ${fmt(actual)} · Rest: ${fmt(remaining)} · Puffer: ${fmt(budgetBuffer)}. ${unpriced} Posten sind noch nicht kalkuliert. Der Puffer ist deshalb nicht frei verfügbar. Optionen und Mietfallback sind separat.`;
   const fallbacks=rows.filter(
     i=>i.status==="Fallback"
   ).length;
@@ -1309,7 +1317,7 @@ function render(){
 
     <div class="stat">
       <strong>${fmt(budgetBuffer)}</strong>
-      <span>Puffer bis Obergrenze</span>
+      <span>Puffer vorläufig</span>
     </div>
 
     <button class="stat stat-action ${quickFilter==="unpriced"?"active":""}" type="button" data-quick-filter="unpriced" aria-pressed="${quickFilter==="unpriced"}" title="Posten ohne eingetragenen Planpreis anzeigen">
@@ -1531,7 +1539,7 @@ onValue(ref(db,dbPath("shopping")),s=>{shopping=s.val()||{};render();});
 // The integrated view must never add a second seed/migration entrypoint.
 // Standalone behavior and all historical migration markers remain unchanged.
 if (new URLSearchParams(location.search).get("embedded") !== "1") {
-try { await ensureWinterUpdate({get,ref,update,db,dbPath}); }
+try { await ensureProjectReview({get,ref,update,db,dbPath}); }
 catch(error) { sync("Projektaktualisierung fehlgeschlagen: "+error.message,"err"); }
 }
 </script>

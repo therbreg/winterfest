@@ -1,6 +1,6 @@
 export const FOOD_TASKS = [
 ['food_inventory','2026-10-31','Equipment','Küchen- und Servierbestand sowie Leihmöglichkeiten im Helferkreis inventarisieren; Fehlteile markieren, keine unnötigen Käufe.',1],
-['food_equipment_plan','2027-01-31','Equipment','Equipmentliste, Kauf-/Leihentscheidungen, langen Kochlöffel, Einstichthermometer, Kühltransport und Other-Ages-Servierausstattung festlegen.',1,'food_inventory'],
+['food_equipment_plan','2027-01-31','Equipment','Equipmentliste, Kauf-/Leihentscheidungen, langen Kochlöffel, Einstichthermometer, Kühltransport und vorhandene Servierausstattung festlegen.',1,'food_inventory'],
 ['food_stew_test','2027-02-28','Testkochen','Schmortopf für 4–6 Personen testen: Seitan/Linsen, Würzung, Trockenfrucht, Säure, Konsistenz und Wiedererwärmen dokumentieren; Rezept überarbeiten.',1,'food_equipment_plan'],
 ['food_fire_test','2027-03-31','Testkochen','Potjie mit Feuerschale testen: Stand, Holzmenge, Aufheizen, Temperatursteuerung, Rühren und Anbrennen; Kühltransport probeweise aufbauen.',1,'food_stew_test'],
 ['food_equipment_buy','2027-03-31','Equipment','Fehlendes Pflicht-Equipment bestellen: Kochlöffel, Thermometer, flache Behälter, Kühlboxen ohne Leihlösung und Servierkelle.',1,'food_fire_test'],

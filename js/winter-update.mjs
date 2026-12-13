@@ -57,7 +57,7 @@ const cancelled=r=>/^oa_|other.?ages/i.test(r.key||'')||/other.?ages/i.test([r.a
 
 // Pure, reviewable reconciliation. No data is deleted; existing ledger links win.
 export function winterPatch(data,now=Date.now()){
- if(data.assetMeta?.winterUpdateVersion===WINTER_VERSION)return {};
+ if(data.assetMeta?.projectReviewVersion||data.assetMeta?.winterUpdateVersion===WINTER_VERSION)return {};
  const assets=structuredClone(data.assets||{}),budget=structuredClone(data.budget||{}),shopping=structuredClone(data.shopping||{});
  const patch={},issues=[],specs={...groundsAssets,...CURRENT_ASSETS,...WINTER_ASSETS};
  const put=(collection,key,value)=>{patch[`${collection}/${key}`]=value;};
@@ -121,14 +121,14 @@ export function winterPatch(data,now=Date.now()){
   const candidates=Object.entries(data.customTasks||{}).filter(([,t])=>String(t.text||'').toLocaleLowerCase('de').includes(name.toLocaleLowerCase('de')));
   const key=candidates[0]?.[0],taskKey=key?`custom_${key}`:`winter_${id}`,old=data.tasks?.[taskKey]||{};
   const confirmed=old.done===true||old.status==='done'||candidates[0]?.[1]?.done===true;
-  const explicit=!id.startsWith('offen_'),done=explicit?status==='done':confirmed;
+  const explicit=!id.startsWith('offen_'),done=confirmed||(explicit&&status==='done');
   put('tasks',taskKey,{...old,status:done?'done':explicit?status:'open',done,note:append(note,old.note,700),...(done?{by:old.by||'Projektstand',at:old.at||now}:{}),updatedAt:now,updatedBy:'Projektstand 13.12.2026'});
   if(key)put('tasks',`winter_${id}`,{...(data.tasks?.[`winter_${id}`]||{}),deleted:true});
   const ak='craft_'+id;
   if(assets[ak]&&done)put('assets',ak,{...assets[ak],status:'Erledigt'});
  }
  for(const id of ['other_ages_terms','reserve_other_ages','confirm_other_ages_transport','collect_other_ages','check_banquet_cases','decide_jute'])put('tasks',id,{...(data.tasks?.[id]||{}),deleted:true});
- put('tasks','grounds_machines',{...(data.tasks?.grounds_machines||{}),done:false,status:'open',note:'Neues Angebot für Januar/Februar 2027 einholen und AS 901 für zwei volle Tage reservieren. Alter Reservierungsabschluss gilt nicht für den neuen Termin.'});
+ put('tasks','grounds_machines',{...(data.tasks?.grounds_machines||{}),done:data.tasks?.grounds_machines?.done||false,status:data.tasks?.grounds_machines?.status||'open',note:'Neues Angebot für Januar/Februar 2027 einholen und AS 901 für zwei volle Tage reservieren. Alter Reservierungsabschluss gilt nicht für den neuen Termin.'});
  for(const [id,due,note] of [['grounds_first_cut','','Januar oder Februar 2027; genauer Termin offen.'],['grounds_second_cut','2027-05-27','Feinschnitt, danach Lageraufbau.'],['milestone_site_exposed','','Januar/Februar 2027; Termin offen.'],['milestone_site_ready','2027-05-27','Nach zweitem Grünschnitt Flächen kontrollieren.']])put('tasks',id,{...(data.tasks?.[id]||{}),due,note});
  put('pins','winter_workshop_20261213',{...(data.pins?.winter_workshop_20261213||{}),title:'Projektchronik · Bastelwochenende 12.–13.12.2026',category:'Info',text:WORKSHOP_NOTE,by:'Projektstand',ts:Date.parse('2026-12-13T18:00:00+01:00')});
  for(const [key,decision] of Object.entries(data.decisions||{}))if(/toilettenlösung final|sanitärlösung final/i.test(decision.title||''))put('decisions',key,{...decision,title:'Sanitärlösung weiterhin offen',text:'Stand 13.12.2026: Die endgültige Sanitärlösung ist noch offen. Vorhandenes Dixi und mögliche Mietlösung prüfen; Angebot, Handwaschen, Bereitstellung und Rückgabe klären. Der bestehende 500-€-Ansatz ist vorläufig, keine Buchung.',updatedAt:now,updatedBy:'Projektstand 13.12.2026'});

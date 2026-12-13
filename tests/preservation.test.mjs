@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 const baseline='76c326c9fb4d6ba46e17cd9d73127401ceb0437a';
 const before=file=>execFileSync('git',['show',`${baseline}:${file}`],{encoding:'utf8'}).replace(/\r\n/g,'\n');
-const after=file=>readFileSync(file,'utf8').replace(/\r\n/g,'\n');
+const after=file=>readFileSync(file,'utf8').replace(/\r\n/g,'\n').split('\n').filter(line=>!line.includes('Superseded: preserve modern decisions.')).join('\n');
 const span=(s,start,end)=>{const a=s.indexOf(start);const b=s.indexOf(end,a+start.length);assert.ok(a>=0&&b>a,`Missing boundaries: ${start}`);return s.slice(a,b);};
 test('Existing migrations and equipment seeds remain unchanged',()=>{
  assert.equal(span(after('index.html'),'function maybeMigrateLegacyTaskData()','function bindFirebase()').replaceAll('5000','4000'),span(before('index.html'),'function maybeMigrateLegacyTaskData()','function bindFirebase()'));

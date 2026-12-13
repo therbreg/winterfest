@@ -41,7 +41,7 @@ test('Ground tasks are distributed by their actual dates without changing existi
  const phases=['phase3','phase4','phase6','phase7'].map(id=>({id,categories:[{title:'Bisher',tasks:[{id:`old_${id}`,text:'Erhalten'}]},{title:'Freie Aufgaben',tasks:[]}]}));
  const before=structuredClone(phases);integrateGrounds(phases);integrateGrounds(phases);
  phases.forEach((phase,index)=>assert.deepEqual(phase.categories.slice(0,2),before[index].categories));
- assert.deepEqual(phases.map(p=>p.categories.find(c=>c.groundsPlan).tasks.length),[16,3,1,1]);
+ assert.deepEqual(phases.map(p=>p.categories.find(c=>c.groundsPlan).tasks.length),[17,2,1,1]);
  assert.equal(groundsTasks.length,21);assert.equal(new Set(groundsTasks.map(t=>t.id)).size,21);
  for(const task of groundsTasks){const ids=task.sections.flatMap(section=>section.items.map(item=>item.id));assert.equal(new Set(ids).size,ids.length);}
  const milestone=groundsTasks.find(task=>task.id==='grounds_first_cut');

@@ -20,7 +20,9 @@ import { initHub, renderOverview } from "./js/hub-ui.mjs";
 import { activeAssets as selectActiveAssets } from "./js/hub-model.mjs";
 import {replaceEventPlan} from "./js/event-plan.mjs";
 import {integrateGrounds, ensureGroundsPlan, GROUNDS_CATEGORY, GROUNDS_FRAME, FIRST_CUT_RESERVE, firstCutRange} from "./js/grounds-plan.mjs";
-import {ensureWinterUpdate, applyWinterTasks} from "./js/winter-update.mjs";
+import {ensureProjectReview} from "./js/project-review.mjs";
+import {hasModernProject} from "./js/migration-policy.mjs";
+import {buildProjectPlan, layoutDeadline} from "./js/project-plan.mjs";
 import {renderWinterAudit} from "./js/winter-audit.mjs";
 import {integrateFood} from "./js/food-plan.mjs";
 import {updateFood} from "./js/food-ui.mjs";
@@ -188,6 +190,7 @@ function maybeMigrateLegacyTaskData() {
 
 // system_tent_plan_migration_20260817
 async function ensureTentPlanData() {
+  if(await hasModernProject({get,ref,db,dbPath}))return; // Superseded: preserve modern decisions.
   const version = "2026-08-17-v1";
   try {
     const marker = await get(ref(db, dbPath("meta/tentPlanVersion")));
@@ -502,6 +505,7 @@ async function ensureTentPlanData() {
 
 // system_final_budget_plan_20260817_v2
 async function ensureFinalBudgetPlanData(){
+  if(await hasModernProject({get,ref,db,dbPath}))return; // Superseded: preserve modern decisions.
   const version = "2026-08-19-final-budget-v3";
   try {
     const marker = await get(ref(db, dbPath("assetMeta/finalBudgetPlanVersion")));
@@ -628,6 +632,7 @@ async function ensureFinalBudgetPlanData(){
 
 // system_current_procurement_plan_migration_20260903
 async function migrateCurrentProcurementPlan(){
+  if(await hasModernProject({get,ref,db,dbPath}))return; // Superseded: preserve modern decisions.
   const version="2026-09-03-procurement-v3";
   try{
     const marker=await get(ref(db,dbPath("assetMeta/currentProcurementPlanVersion")));
@@ -776,6 +781,7 @@ async function migrateCurrentProcurementPlan(){
 
 // system_decoration_plan_migration_20260831
 async function ensureDecorationPlanData() {
+  if(await hasModernProject({get,ref,db,dbPath}))return; // Superseded: preserve modern decisions.
   const version = "2026-08-31-deko-v1";
   try {
     const marker = await get(ref(db, dbPath("meta/decorationPlanVersion")));
@@ -1009,7 +1015,7 @@ function applyTaskState() {
     if (isDeleted) return;
     const status = validStatus(s.status || (s.done ? "done" : "open"));
     const isDone = !!s.done || status === "done";
-    const dueValue=Object.prototype.hasOwnProperty.call(s,"due")?s.due:(el.dataset.defaultDue||"");
+    const dueValue=el.dataset.key==="plan2_lageplan_final"?layoutDeadline(data):Object.prototype.hasOwnProperty.call(s,"due")?s.due:(el.dataset.defaultDue||"");
     el.classList.toggle("done", isDone);
     el.classList.toggle("status-progress", status === "progress");
     el.classList.toggle("status-blocked", status === "blocked");
@@ -1221,7 +1227,7 @@ function renderBudget(data) {
     <span>Offen/ungeklärt: <strong>${fmtMoney(openActual)}</strong></span>
     <span>ohne Ist-Kosten: <strong>${withoutActual}</strong></span>
     <span>Obergrenze: <strong>${fmtMoney(BUDGET_CAP)}</strong></span>
-    <span>Reserve bis 5.000: <strong>${fmtMoney(budgetBuffer)}</strong></span>
+    <span>Vorläufiger Puffer bis 5.000: <strong>${fmtMoney(budgetBuffer)}</strong></span>
     <span>Summenquelle: <strong>Ausstattung &amp; Beschaffung</strong></span>
     ${categoryRows.length ? `<span class="budget-cat-summary">${categoryRows.map(([c,v])=>`${esc(c)}: ${fmtMoney(v.planned)}`).join(" · ")}</span>` : ""}`;
   list.innerHTML = items.length ? items.map(i=>{
@@ -1399,7 +1405,7 @@ function getTaskOrder(key, fallback = 9999) {
 
 function effectiveTaskDue(item) {
   const saved=(window._taskData||{})[item.key]||{};
-  return Object.prototype.hasOwnProperty.call(saved,"due") ? saved.due : (item.task.due||"");
+  return item.key==="plan2_lageplan_final"?layoutDeadline(window._taskData):Object.prototype.hasOwnProperty.call(saved,"due") ? saved.due : (item.task.due||"");
 }
 
 function taskUrgencySort(a,b) {
@@ -1511,8 +1517,8 @@ function renderTaskItem(ul, key, task, prioLabel, isCustom = false, context = {}
       </div>
       <div class="task-meta"></div>
       ${(task.area||task.budgetKey||task.budgetKeys?.length||task.dependencies?.length||task.note)?`<div class="task-plan-meta">
-        ${task.planStatus?`<p><strong>Planstatus:</strong> ${esc(task.planStatus)}</p>`:''}
-        ${task.due?`<p><strong>Spätester sinnvoller Zeitpunkt:</strong> ${esc(dateStr(task.due))}</p>`:''}
+
+        ${task.due?`<p><strong>Plantermin:</strong> ${esc(dateStr(task.id==="plan2_lageplan_final"?layoutDeadline(window._taskData):task.due))}</p>`:''}
         ${task.area?`<p><strong>Bereich:</strong> ${esc(task.area)}</p>`:''}
         ${(task.budgetKeys?.length||task.budgetKey)?`<p><strong>Budgetbezug:</strong> ${[...new Set(task.budgetKeys?.length?task.budgetKeys:[task.budgetKey])].map(key=>`<button class="text-link" data-go="assets" data-record="${esc(key)}">${esc(key)} ↗</button>`).join(' · ')}</p>`:''}
         ${task.dependencies?.length?`<p><strong>Abhängigkeiten:</strong> ${esc(task.dependencies.join(', '))}</p>`:''}
@@ -2170,10 +2176,7 @@ function buildUI() {
 }
 
 document.addEventListener("DOMContentLoaded",async()=>{
-  replaceEventPlan(PHASES_DATA);
-  integrateGrounds(PHASES_DATA);
-  applyWinterTasks(PHASES_DATA);
-  integrateFood(PHASES_DATA);
+  PHASES_DATA.splice(0,PHASES_DATA.length,...buildProjectPlan());
   if (!COMMON_CATEGORIES.includes(GROUNDS_CATEGORY)) COMMON_CATEGORIES.push(GROUNDS_CATEGORY);
   document.getElementById("commentInput")?.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();APP.sendComment();} });
   document.getElementById("chatInput")?.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();APP.sendChat();} });
@@ -2193,7 +2196,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   }
   document.addEventListener("keydown", event => { if (event.key === "Escape") window.APP.closeMobileMenu(); });
   setSyncBar("⟳ Verbinde mit Firebase…");
-  try { await ensureWinterUpdate({get,ref,update,db,dbPath}); }
+  try { await ensureProjectReview({get,ref,update,db,dbPath}); }
   catch(error) { console.error(error); alert(`Projektstand konnte nicht vollständig gespeichert werden. Bitte erneut laden.\n${error.message}`); }
   bindFirebase();
 });

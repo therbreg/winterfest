@@ -32,11 +32,11 @@ test('Cancelling rentals retains paid amounts and never restores previously reti
  const d={assets:{oa_bankett:{item:'Mietsets',actual:20,planned:125,budgetKey:'rental'},holzbesteck:{item:'Besteck',archived:true,actual:0}},budget:{rental:{title:'Mietsets',actual:20,planned:125}}};
  apply(d,winterPatch(d));assert.equal(d.assets.oa_bankett.actual,20);assert.equal(d.assets.oa_bankett.planned,20);assert.equal(d.assets.oa_bankett.archived,false);assert.equal(d.assets.holzbesteck.archived,true);
 });
-test('Migration preserves manual task completion and reopens the new rental enquiry',()=>{
+test('Migration preserves manual completion including later craft and rental confirmations',()=>{
  const d={tasks:{grounds_machines:{done:true,status:'done',responsible:'Tim'},winter_offen_0:{done:true,status:'done',by:'Anna',at:10},winter_banner:{done:true,status:'done'}}};
  apply(d,winterPatch(d));assert.equal(d.tasks.winter_offen_0.done,true);assert.equal(d.tasks.winter_offen_0.by,'Anna');
- assert.equal(d.tasks.winter_banner.done,false);assert.equal(d.tasks.winter_banner.status,'progress');
- assert.equal(d.tasks.winter_runensteine.done,true);assert.equal(d.tasks.grounds_machines.done,false);assert.equal(d.tasks.grounds_machines.responsible,'Tim');
+ assert.equal(d.tasks.winter_banner.done,true);assert.equal(d.tasks.winter_banner.status,'done');
+ assert.equal(d.tasks.winter_runensteine.done,true);assert.equal(d.tasks.grounds_machines.done,true);assert.equal(d.tasks.grounds_machines.responsible,'Tim');
 });
 test('Version marker is only written after all records succeed; retry creates no receipt duplicate',async()=>{
  const d={},calls=[];let fail=true;
