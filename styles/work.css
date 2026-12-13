@@ -1,0 +1,33 @@
+.work{overflow-wrap:anywhere}
+.work .work-controls,.work-totals,#flagOffers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px;align-items:end;margin:16px 0}
+.work label,.work small,.work-totals strong{display:block;min-width:0}
+.work input,.work select,.work button{font:inherit;color:inherit;background:var(--parch2);border:1px solid var(--rule);border-radius:8px;padding:10px;min-height:44px}
+.work input,.work select{width:100%;min-width:0;text-overflow:ellipsis;margin-top:5px}
+.work button{cursor:pointer}
+.work button:hover{border-color:var(--ember)}
+.work .work-save,.work-totals>div{background:#304937;color:#fff4db}
+.work-totals{grid-template-columns:repeat(4,1fr);align-items:stretch}
+.work-totals>div,.work-box,#flagOffers article,.work-hint,#flagVerdict{padding:16px;border-radius:12px}
+.work-totals strong{font-size:1.45em;margin-top:6px}
+.work-box,#flagOffers article{border:1px solid var(--rule);background:var(--paper-light);margin:18px 0;scroll-margin-top:100px}
+.work-box h3{margin:0 0 12px}
+.work p,.work small{line-height:1.45;margin:8px 0}
+.work-hint,#flagVerdict{border-left:4px solid var(--gold);background:var(--parch2)}
+.work-bars>div{display:grid;grid-template-columns:1fr 2fr 1fr;gap:12px;align-items:center;margin:10px 0}
+.work-bars i,.work-bars b{display:block;height:9px;border-radius:6px;background:var(--rule)}
+.work-bars b{background:var(--ember)}
+.work-actions{display:flex;flex-wrap:wrap;gap:8px}
+#workList{max-height:540px;overflow:auto}
+#workList button{width:100%;display:flex;text-align:left;justify-content:space-between;gap:12px;margin:4px 0}
+#workList button span:last-child{text-align:right;min-width:32%}
+#flagOffers{grid-template-columns:repeat(3,1fr);align-items:stretch}
+#flagOffers article{margin:0;min-width:0}
+@media(max-width:760px){
+.work-totals{grid-template-columns:repeat(2,1fr)}
+#flagOffers{grid-template-columns:1fr}
+.work-bars>div{grid-template-columns:1fr auto}
+.work-bars i{grid-row:2;grid-column:1/-1}
+.work-box,.work-totals>div{padding:10px}
+#workList button{display:block}
+#workList button span:last-child{display:block;text-align:left}
+}

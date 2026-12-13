@@ -60,6 +60,15 @@ const ratio=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.0
     assert.equal(await page.locator('.task[data-key="winter_offen_13"]').count(),0);
     assert.equal(await page.locator('#shoppingList').getByText(/Kein Einkaufsauftrag/).count(),6);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    await view('work');
+    await page.waitForSelector('#workSelect');
+    assert.equal(await page.inputValue('#workSelect'),'winter_wimpel');
+    assert.match(await page.innerText('#quote1'),/52,20/);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    await page.fill('#workForm [name=plan]','21');
+    await page.click('.work-save');
+    await page.waitForFunction(()=>document.querySelector('#workMessage').textContent==='Gespeichert.',null,{timeout:4000});
+    assert.equal(await page.evaluate(()=>window._taskData.winter_wimpel.work.plan),21);
    }
    await page.close();
   }

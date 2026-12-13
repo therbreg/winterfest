@@ -1,3 +1,4 @@
+import {initWork,renderWork} from './work-ui.mjs';
 import {renderPanel} from './task-panel.mjs';
 import {taskViews,views} from './task-links.mjs';
 import {groundsMilestones,FIRST_CUT_RESERVE} from './grounds-plan.mjs';
@@ -13,7 +14,7 @@ const groups = [
   ['', [['overview','Übersicht','01']]],
   ['Planung', [['tasks','Aufgaben','02'],['decisions','Beschlüsse','03'],['pins','Pins','04']]],
   ['Ressourcen', [['assets','Ausstattung & Beschaffung','05'],['helpers','Helfer','06']]],
-  ['Projekt', [['food','Verpflegungskonzept','07'],['grounds','Grünschnitt','08'],['documents','Dokumente & Konzepte','09'],['timeline','Ablauf','12']]]
+  ['Projekt', [['food','Verpflegungskonzept','07'],['grounds','Grünschnitt','08'],['documents','Dokumente & Konzepte','09'],['timeline','Ablauf','10'],['work','Arbeitszeit','11']]]
 ];
 let phases = [], lastState, frame, selectedAsset = '';
 function rowLink(title, subtitle, view, key = '', asset = false) {
@@ -53,6 +54,7 @@ export function initHub(data, app) {
   equipment.id = 'equipmentView'; equipment.dataset.view = 'assets'; equipment.className = 'orga-view';
   equipment.innerHTML = `<div class="codex-page-heading"><p class="folio-label">Ressourcen / 05</p><h2>Ausstattung & Beschaffung</h2><p>Material, Einkauf und Kosten gemeinsam verwalten.</p></div><div class="resource-tabs"><button class="selected" data-go="assets">Material & Bestand</button><button data-go="tentleads">Zelt · Anfragen & Kontakte</button><a href="ausstattung.html${location.hash}">Separat öffnen ↗</a></div><p class="codex-empty" id="equipmentLoading">Ausstattung wird geladen …</p><iframe id="equipmentFrame" title="Ausstattung und Beschaffung" class="equipment-frame"></iframe>`;
   container.append(equipment);
+  initWork(container,app);
   initFood(container,app,(path,value)=>app.saveFoodField(path,value));
   const timeline = document.createElement('section');
   timeline.className = 'orga-view'; timeline.dataset.view = 'timeline'; timeline.id='eventTimeline';
@@ -113,10 +115,11 @@ export function initHub(data, app) {
   document.querySelector('.mobile-more-grid').insertAdjacentHTML('beforeend','<button class="mobile-menu-item" data-go="timeline"><span class="mobile-menu-icon" aria-hidden="true">◷</span><span><strong>Ablauf</strong>Der Eventtag</span></button>');
   document.querySelector('.mobile-more-grid').insertAdjacentHTML('beforeend','<button class="mobile-menu-item" data-go="grounds"><span class="mobile-menu-icon" aria-hidden="true">✳</span><span><strong>Grünschnitt</strong>Erster Arbeitseinsatz</span></button>');
   const menu = document.querySelector('.mobile-more-grid');
+  menu.insertAdjacentHTML('beforeend','<button class="mobile-menu-item" data-go="work"><span class="mobile-menu-icon" aria-hidden="true">◷</span><span><strong>Arbeitszeit</strong>Projekte und Wimpel</span></button>');
   const oldItems = [...menu.children];
   const findItem = view => oldItems.find(el => el.dataset.menuView === view || el.dataset.go === view || (view === 'assets' && el.id === 'equipmentLink'));
   menu.replaceChildren();
-  for (const [label, views] of [['Planung',['decisions','pins']],['Ressourcen',['assets','helpers']],['Projekt',['food','grounds','documents','timeline']]]) {
+  for (const [label, views] of [['Planung',['decisions','pins']],['Ressourcen',['assets','helpers']],['Projekt',['food','grounds','documents','timeline','work']]]) {
     const heading = document.createElement('p'); heading.className = 'mobile-menu-group-label'; heading.textContent = label; menu.append(heading);
     views.forEach(view => { const item = findItem(view); if (item) menu.append(item); else if(view==='food'){const button=document.createElement('button');button.className='mobile-menu-item';button.dataset.go='food';button.textContent='Verpflegungskonzept';menu.append(button);} });
   }
@@ -143,6 +146,7 @@ export function renderOverview(data, state) {
   if (!needed.every(key => window._hubLoaded?.has(key))) return;
   const today = berlinDate();
   const summary = overview(data,state,today);
+  renderWork(summary.tasks,data);
   renderGrounds(summary,state);
   for(const view of Object.keys(views)){
     const section=document.querySelector('.orga-view[data-view="'+view+'"]');

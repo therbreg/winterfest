@@ -2,7 +2,7 @@ import {CURRENT_ASSETS} from './current-procurement-plan.mjs';
 import {groundsAssets} from './grounds-plan.mjs';
 
 export const WINTER_VERSION='2026-12-13-project-v1';
-export const WORKSHOP_NOTE='12.–13.12.2026: Runensteine fertig; 244 Wimpel zugeschnitten, Weiterfertigung läuft; sechs Banner vorbereitet; Holzschilder/Wegweiser lasiert; Questschild zusammengeschraubt. Mühlebrett benötigt Feinarbeit; Opfersteine und Fotopranger offen. Tedox vom 10.12.: 164,60 €; Helferverpflegung: 56 €; zusammen 220,60 €. Sonntag keine Zusatzkosten, keine Pizza; weiteres Material aus Helferbestand.';
+export const WORKSHOP_NOTE='12.–13.12.2026: Runensteine fertig; 244 Wimpel zugeschnitten und genäht, Aufspannen offen; sechs Banner vorbereitet; Holzschilder/Wegweiser lasiert; Questschild zusammengeschraubt. Mühlebrett benötigt Feinarbeit; Opfersteine und Fotopranger offen. Tedox vom 10.12.: 164,60 €; Helferverpflegung: 56 €; zusammen 220,60 €. Sonntag keine Zusatzkosten, keine Pizza; weiteres Material aus Helferbestand.';
 const row=(area,item,planned,note,extra={})=>({area,item,planned,actual:0,type:'Kaufen',status:'Geplant',budgetClass:'core',note,...extra});
 export const RECEIPTS=[
  ['baldachin_kauf',600,/baldachin.*6|6.*baldachin/i],
@@ -18,7 +18,7 @@ export const RECEIPTS=[
 export const CRAFTS=[
  ['runensteine','Runensteine','Fertiggestellt','done'],
  ['opfersteine','Opfersteine','Noch anzufertigen','open'],
- ['wimpel','244 Wimpel','Zugeschnitten; weitere Fertigung durch einen Helfer läuft','progress'],
+ ['wimpel','244 Wimpel','Zugeschnitten und genäht, Aufspannen auf Juteschnur offen','progress'],
  ['banner','Sechs Banner','Vorbereitet; Bemalung und Aufhängung offen','progress'],
  ['holzschilder','Holzschilder und Wegweiser','Lasiert; Trocknung und Beschriftung ausstehend','progress'],
  ['questschild','Questschild','Zusammengeschraubt; Beschriftung ausstehend','progress'],
@@ -170,7 +170,7 @@ export function applyWinterTasks(phases){
  update('event_no_build',{text:'Samstagmorgen Abschlusskontrolle und letzte Veranstaltungsvorbereitungen; keine regulären Bauarbeiten',due:'2027-05-29'});
  update('milestone_site_ready',{text:'MEILENSTEIN · Site Ready 27.05. nach zweitem Grünschnitt: Flächen und Wege kontrolliert',due:'2027-05-27'});
  for(const id of ['toilet_trailer_terms','reserve_toilet_trailer','sanitary_delivery_check'])update(id,{text:id==='toilet_trailer_terms'?'Sanitärangebote und Lösungen vergleichen':id==='reserve_toilet_trailer'?'Sanitärlösung entscheiden und gewählte Lösung reservieren':'Gewählte Sanitärlösung, Bereitstellung, Handwaschen und Abholung bestätigen'});
- update('deko_april_production',{note:'244 Wimpel zugeschnitten, sechs Banner vorbereitet, Schilder lasiert; Restarbeiten durchführen. Tedox und Helferbestand zuerst nutzen.'});
+ update('deko_april_production',{note:'244 Wimpel genäht, Aufspannen offen, sechs Banner vorbereitet, Schilder lasiert; Restarbeiten durchführen. Tedox und Helferbestand zuerst nutzen.'});
  update('grounds_machines',{text:'Neues Schwamborn-Angebot einholen und AS 901 reservieren',timing:'Vor dem ersten Grünschnitt Januar/Februar 2027',hint:'Angebot 2026012655 vom 15.09.2026 nur historische Referenz',sections:[{title:'Angebot und Reservierung',items:[{id:'winter_offer',text:'Aktuellen Preis für zwei volle Tage bestätigen lassen (historisch 150 € brutto/Tag)'},{id:'winter_reserve',text:'Termin im Januar/Februar abstimmen und AS 901 reservieren; keine Freischneider mieten'}]}]});
  for(const task of all()){
   if(task.budgetKeys)task.budgetKeys=task.budgetKeys.filter(key=>!key.startsWith('oa_'));
