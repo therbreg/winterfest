@@ -39,7 +39,7 @@ export function renderPanel(anchor,view,tasks,helpers={},toggle){
   const meta=document.createElement('small');
   const role=helpers[t.helperKey];
   const status=done?'Erledigt':t.status==='blocked'?'Blockiert':t.status==='progress'?'In Arbeit':'Offen';
-  meta.textContent=[status,t.due?t.due.split('-').reverse().join('.'):t.timing,t.responsible,
+  meta.textContent=[t.prio==='prio-3'?'Optional':t.prio==='prio-1'?'Muss':'Soll',status,t.due?t.due.split('-').reverse().join('.'):t.timing,t.responsible,
    role&&[role.role,role.person,role.time,role.done?'Zusage bestätigt':'Zusage offen'].filter(Boolean).join(' · ')].filter(Boolean).join(' · ');
   link.append(title,meta);
   row.append(link);

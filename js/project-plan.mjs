@@ -1,3 +1,4 @@
+import {finishPlan} from './festival.mjs';
 import {calendarPlan,updateSchedule} from './calendar.mjs';
 import {followUps} from './task-links.mjs';
 // Authoritative monthly view. Stable ids connect every revision to Firebase history.
@@ -130,6 +131,7 @@ export function buildProjectPlan(state={}){
  const alias={apr_kuecheninventur:'food_inventory',apr_mengenplanung:'food_quantities',plan2_essenskonzept:'food_menu_freeze'};
  for(const task of result.flatMap(p=>p.categories.flatMap(c=>c.tasks)))task.dependencies=[...new Set((task.dependencies||[]).map(id=>alias[id]||id))];
  updateSchedule(result.flatMap(p=>p.categories.flatMap(c=>c.tasks)));
+ finishPlan(result);
  return calendarPlan(result,state);
 }
 

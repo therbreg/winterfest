@@ -58,8 +58,8 @@ export function initHub(data, app) {
   initFood(container,app,(path,value)=>app.saveFoodField(path,value));
   const timeline = document.createElement('section');
   timeline.className = 'orga-view'; timeline.dataset.view = 'timeline'; timeline.id='eventTimeline';
-  timeline.innerHTML = `<div class="codex-page-heading"><p class="folio-label">Projekt / 10</p><h2>Der Eventtag</h2><p>29. Mai 2027 · Ende offen. Bei anhaltend schlechtem Wetter wird verschoben. Am Sonntag gibt es Frühstück für etwa zehn Übernachtungsgäste.</p><p>Ab dem Ankommen gibt es Snacks und laufend nachgefüllte Tavernenplatten. Das große Essen beginnt um 16 Uhr; die Essensausgabe ist nicht auf ein starres Zeitfenster begrenzt.</p></div><div class="codex-agenda">${(phases.find(p => p.id==='phase8')?.timeline || []).map(item => `<article><time>${esc(item.time)}</time><p>${esc(item.text)}</p></article>`).join('')}</div>`;
-  timeline.insertAdjacentHTML('beforeend',`<div class="codex-page-heading"><h2>Projektchronik</h2><p>${esc(WORKSHOP_NOTE)}</p></div><div class="codex-agenda"><article><time>27.05.2027</time><p>Zweiter Grünschnitt (15 €), anschließend Lageraufbau.</p></article><article><time>28.05.2027</time><p>Aufbau fertigstellen, Technik und Stationen prüfen, Mängel beheben; Zeitreserve.</p></article><article><time>29.05.2027 morgens</time><p>Abschlusskontrolle und letzte Vorbereitungen; keine regulären Bauarbeiten. Helferverpflegung im Mai: insgesamt 180 €.</p></article></div>`);
+  timeline.innerHTML = `<div class="codex-page-heading"><p class="folio-label">Projekt / 10</p><h2>Der Eventtag</h2><p>29. Mai 2027 · Ende offen. Bei anhaltend schlechtem Wetter verschieben und dann einen neuen Termin suchen. Sonntag gibt es Brötchen, Aufschnitt, Kaffee und Tee für etwa zehn Übernachtungsgäste.</p><p>Ab dem Ankommen gibt es Snacks und laufend nachgefüllte Tavernenplatten. Das große Essen beginnt um 16 Uhr; die Essensausgabe ist nicht auf ein starres Zeitfenster begrenzt.</p></div><div class="codex-agenda">${(phases.find(p => p.id==='phase8')?.timeline || []).map(item => `<article><time>${esc(item.time)}</time><p>${esc(item.text)}</p></article>`).join('')}</div>`;
+  timeline.insertAdjacentHTML('beforeend',`<div class="codex-page-heading"><h2>Projektchronik</h2><p>${esc(WORKSHOP_NOTE)}</p></div><div class="codex-agenda"><article><time>27.05.2027</time><p>Zweiter Grünschnitt (15 €), anschließend Lageraufbau.</p></article><article><time>28.05.2027</time><p>Drei Leihgarnituren abholen und Sitzplätze einrichten. Aufbau, Technik und Stationen prüfen. Abends die 17 Punkte der Festbereitschaft durchgehen.</p></article><article><time>29.05.2027 morgens</time><p>Abschlusskontrolle und letzte Vorbereitungen; keine regulären Bauarbeiten. Helferverpflegung im Mai: insgesamt 180 €.</p></article></div>`);
   container.append(timeline);
   const grounds = document.createElement('section');
   grounds.className='orga-view grounds-view'; grounds.dataset.view='grounds'; grounds.id='groundsView';
@@ -147,6 +147,10 @@ export function renderOverview(data, state) {
   const today = berlinDate();
   const summary = overview(data,state,today);
   renderWork(summary.tasks,data);
+  const progress=document.getElementById('festivalProgress');
+  const required=summary.tasks.filter(t=>t.prio==='prio-1');
+  const pending=required.filter(t=>!t.done&&t.status!=='done');
+  if(progress)progress.innerHTML='<strong>'+pending.length+' von '+required.length+' Muss-Aufgaben offen</strong><p>Muss für den Festbetrieb · Soll für das Konzept · Optional nur bei Zeit und Budget. Optionale Aufgaben zählen nicht zur Pflichtliste.</p><button class="codex-quiet" data-go="tasks" data-record="milestone_build_complete">Freitagskontrolle · 17 Punkte ↗</button>';
   renderGrounds(summary,state);
   for(const view of Object.keys(views)){
     const section=document.querySelector('.orga-view[data-view="'+view+'"]');

@@ -67,6 +67,7 @@ export function taskViews(t){
 
 export function shoppingReview(key,shopping,assets){
  if(shopping[key]?.reviewed)return '';
+ if(shopping[key]?.item==='Holzpfähle'&&shopping[key]?.note?.includes('80 Stück'))return '80 Stück sind eine alte Schätzung. Erst nach Grünschnitt und Vermessung den Bedarf mit dem Pfostenbestand abgleichen.';
  if(/^potion_(deco_(large|medium|small)|glass_(100|200)ml)$/.test(key)&&
     (shopping.plan_zauberflaschen?.bought||assets.zauberflaschen?.status==='Gekauft'))
    return 'Flaschen bereits als Sammelkauf erfasst. Vor einem weiteren Kauf Stückzahlen abgleichen.';

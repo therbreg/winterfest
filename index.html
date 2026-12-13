@@ -17,6 +17,7 @@
 
 <script type="module">
 import { initHub, renderOverview } from "./js/hub-ui.mjs";
+import {currentItems,purchaseTask,purchasePatch,readiness} from "./js/festival.mjs";
 import { activeAssets as selectActiveAssets } from "./js/hub-model.mjs";
 import {replaceEventPlan} from "./js/event-plan.mjs";
 import {integrateGrounds, ensureGroundsPlan, GROUNDS_CATEGORY, GROUNDS_FRAME, FIRST_CUT_RESERVE, firstCutRange} from "./js/grounds-plan.mjs";
@@ -983,10 +984,10 @@ function bindFirebase() {
   bindValue("documents", data => { window._documents = data; renderDocuments(data); renderDashboard(); });
   bindValue("pins", data => { window._pins = data; renderPins(data); renderDashboard(); renderBudget(window._budget); });
   bindValue("decisions", data => { window._decisions = data; renderDecisions(data); renderDashboard(); });
-  bindValue("budget", data => { window._budget = data; renderBudget(data); renderDashboard(); updateFood(window._foodPlan,window._taskData,data); });
+  bindValue("budget", data => { window._budget = currentItems(data); renderBudget(window._budget); renderDashboard(); updateFood(window._foodPlan,window._taskData,data); });
   bindValue("assets/essen_gesamt/foodPlan", data => { window._foodPlan = data; updateFood(data,window._taskData,window._budget); });
-  bindValue("assets", data => { window._assets = data; renderShopping(window._shopping); renderBudget(window._budget); renderDashboard(); });
-  bindValue("shopping", data => { window._shopping = data; renderShopping(data); renderDashboard(); });
+  bindValue("assets", data => { window._assets = currentItems(data); renderShopping(window._shopping); renderBudget(window._budget); renderDashboard(); });
+  bindValue("shopping", data => { window._shopping = currentItems(data); renderShopping(window._shopping); renderDashboard(); });
   bindValue("helpers", data => { window._helpers = data; refreshHelperOptions(); applyTaskState(); renderHelpers(data); renderDashboard(); });
   bindValue("tentLeads", data => { window._tentLeads = data; renderTentLeads(data); renderDashboard(); });
   bindValue("customTasks", data => { window._customTasks = data; buildUI(); updateProgress(window._taskData); renderDashboard(); renderBudget(window._budget); });
@@ -1582,6 +1583,20 @@ function populateCustomTaskForm() {
 }
 window.refreshCustomTaskCategoryOptions = refreshCustomTaskCategoryOptions;
 
+function saveTaskStatus(key,fields) {
+  if(key==='milestone_build_complete'&&fields.done&&readiness.some((_,i)=>!window._taskData[key]?.checklist?.['ready_'+i])){
+    applyTaskState();
+    document.querySelector('.task[data-key="milestone_build_complete"] .task-plan-details')?.setAttribute('open','');
+    alert('Bitte erst alle 17 Punkte der Freitagskontrolle prüfen.');
+    return;
+  }
+  if(key==='hyp_buy'||key==='horn_buy'){
+    if(!window._hubLoaded.has('shopping')){alert('Bitte warten, bis der Einkauf geladen ist.');return;}
+    return update(ref(db,dbPath('')),purchasePatch(key,fields,window._shopping,currentUser,Date.now()))
+      .catch(err=>{applyTaskState();renderShopping(window._shopping);alert(err.message)});
+  }
+  return update(ref(db,dbPath('tasks/'+key)),fields);
+}
 window.APP = {
   updateTaskChecklist(key, item, checked) {
     if (!currentUser) { pendingCb=()=>APP.updateTaskChecklist(key,item,checked); APP.showName(); return; }
@@ -1596,7 +1611,7 @@ window.APP = {
     if (!currentUser) { pendingCb=()=>window.APP.toggleTask(key); window.APP.showName(); return; }
     const s = (window._taskData || {})[key] || {};
     const isDone = !!s.done || validStatus(s.status) === "done";
-    update(ref(db,dbPath(`tasks/${key}`)), isDone
+    saveTaskStatus(key, isDone
       ? {done:false,by:null,at:null,status:"open"}
       : {done:true,by:currentUser,at:Date.now(),status:"done"});
   },
@@ -1613,7 +1628,7 @@ window.APP = {
     const patch = {status};
     if (status === "done") Object.assign(patch,{done:true,by:currentUser,at:Date.now()});
     else Object.assign(patch,{done:false});
-    update(ref(db,dbPath(`tasks/${key}`)), patch);
+    saveTaskStatus(key,patch);
   },
 
   deleteTask(key, text) {
@@ -1949,6 +1964,7 @@ window.APP = {
     if (!currentUser) { pendingCb=()=>window.APP.updateShoppingField(key, field, value); window.APP.showName(); return; }
     if (!["item","qty","category","responsible","note","bought","reviewed"].includes(field)) return;
     const patch = {updatedBy: currentUser, updatedAt: Date.now()};
+    if(field==='bought'&&purchaseTask(key,window._shopping[key]))return APP.toggleShoppingBought(key,value);
     if (field === "reviewed") patch.reviewed=!!value;
     else if (field === "bought") {
       patch.bought = !!value;
@@ -1962,7 +1978,10 @@ window.APP = {
     }
     update(ref(db,dbPath(`shopping/${key}`)), patch).catch(err=>alert("Einkaufsposten konnte nicht gespeichert werden: "+err.message));
   },
-  toggleShoppingBought(key, checked) { update(ref(db,dbPath(`shopping/${key}`)), {bought:!!checked, boughtBy: checked ? currentUser : null, boughtAt: checked ? Date.now() : null, updatedBy: currentUser || "?", updatedAt: Date.now()}); },
+  toggleShoppingBought(key, checked) {
+    const task=purchaseTask(key,window._shopping[key]);
+    if(task&&!window._taskData[task]?.deleted)return APP.updateTaskStatus(task,checked?'done':'open');
+    update(ref(db,dbPath(`shopping/${key}`)), {bought:!!checked, boughtBy: checked ? currentUser : null, boughtAt: checked ? Date.now() : null, updatedBy: currentUser || "?", updatedAt: Date.now()}); },
   deleteShopping(key) { if(confirm("Einkaufsposten löschen?")) remove(ref(db,dbPath(`shopping/${key}`))); },
 
   addHelper() {
@@ -2114,7 +2133,7 @@ window.APP = {
 function buildUI() {
   PHASES_DATA.splice(0,PHASES_DATA.length,...buildProjectPlan(window._taskData));
   const container = document.getElementById("mainContainer");
-  const prioLabel = {"prio-1":"MUSS","prio-2":"SOLL","prio-3":"BONUS"};
+  const prioLabel = {"prio-1":"MUSS","prio-2":"SOLL","prio-3":"OPTIONAL"};
   if (!container) return;
   container.innerHTML = "";
   window._baseTaskContexts = {};
@@ -2759,11 +2778,12 @@ footer{text-align:center;padding:2rem;border-top:1px solid var(--rule);font-fami
   </nav>
 
   <section class="hub-section task-add-section orga-view" data-view="tasks" id="taskAddSection">
+    <div id="festivalProgress" class="work-hint"></div>
     <div class="hub-head"><div><p class="progress-title">Neue Aufgabe hinzufügen</p><p class="documents-subtitle">Für alles, was später auftaucht und nicht in der ursprünglichen Checkliste steht. Wichtige Kommentare kannst du zusätzlich direkt im Kommentarfenster als Aufgabe übernehmen.</p></div></div>
     <div class="hub-form task-add-form">
       <select id="newTaskPhase" onchange="refreshCustomTaskCategoryOptions()"></select>
       <select id="newTaskCategory"></select>
-      <select id="newTaskPrio"><option value="prio-1">MUSS</option><option value="prio-2" selected>SOLL</option><option value="prio-3">BONUS</option></select>
+      <select id="newTaskPrio"><option value="prio-1">MUSS</option><option value="prio-2" selected>SOLL</option><option value="prio-3">OPTIONAL</option></select>
       <input id="newTaskTag" type="text" maxlength="40" placeholder="Tag, z.B. Strom">
       <textarea id="newTaskText" maxlength="220" placeholder="Neue Aufgabe, z.B. Prüfen, ob genug Kabeltrommeln vorhanden sind"></textarea>
       <div class="task-add-small">
@@ -3080,6 +3100,7 @@ footer{text-align:center;padding:2rem;border-top:1px solid var(--rule);font-fami
       <label class="doc-pin-row"><input id="decisionPinned" type="checkbox"> Wichtig / oben anheften</label>
       <button class="send-btn doc-add-btn" onclick="APP.addDecision()">Beschluss eintragen</button>
     </div>
+    <article class="mini-card"><div><h3>Festlegungen · 14. Dezember</h3><p>Bei anhaltendem Schlechtwetter verschieben und erst dann einen neuen Termin suchen. Gäste bringen eigene Campingausrüstung mit. Frühstück mit Brötchen, Aufschnitt, Kaffee und Tee. Geschirr teilweise vor Ort mit biologisch abbaubarem Spülmittel spülen, Rest zu Hause.</p><p>Helferrollen nach dem Grünschnitt vergeben. Drei Garnituren zuerst privat anfragen, sonst extern leihen. Freitag abholen. 244 Wimpel genügen.</p><p>Playlist ohne Live-Musik. Ein Methorn als Preis, Gravur optional. Einmalig genutzte Questgegenstände versteigern. Ritual und Platz nur optional und möglichst einfach.</p></div></article>
     <div class="hub-list" id="decisionsList"></div>
   </section>
 

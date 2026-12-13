@@ -33,7 +33,7 @@ const ratio=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.0
    assert.deepEqual(failures,[],`contrast ${width}/${colorScheme}/${embedded}`);
    const pageWidth=await page.evaluate(()=>({inner:innerWidth,scroll:document.documentElement.scrollWidth}));assert.ok(pageWidth.scroll<=pageWidth.inner+1,'host overflow');
    await surface.locator('#search').fill('Schabracken');assert.ok(await surface.locator('.asset').count()>0);await surface.locator('#reset').click();
-   await surface.locator('[data-quick-filter="unpriced"]').click();assert.equal(await surface.locator('.asset').count(),24);await surface.locator('[data-quick-filter="unpriced"]').click();
+   await surface.locator('[data-quick-filter="unpriced"]').click();assert.equal(await surface.locator('.asset').count(),22);await surface.locator('[data-quick-filter="unpriced"]').click();
    const filename=`review-${embedded?'integrated':'standalone'}-${width}-${colorScheme}.png`;
    await page.screenshot({path:path.join(__dirname,filename),fullPage:false});
    if(embedded){await page.evaluate(()=>APP.switchView('budget'));await page.locator('#winterAudit').waitFor({state:'visible'});assert.match(await page.locator('#winterAudit').innerText(),/4\.333,84/);await page.evaluate(()=>APP.switchView('tasks'));assert.match(await page.locator('[data-key="winter_runensteine"]').getAttribute('data-phase-id'),/phase2/);assert.match(await page.locator('[data-key="winter_fotopranger"]').getAttribute('data-phase-id'),/phase3/);}
@@ -58,11 +58,19 @@ const ratio=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.0
     assert.equal(await linked('#equipmentView','coord_grill').locator('input').isChecked(),false);
     assert.equal(await page.locator('.task.done[data-key="grounds_ppe"]').count(),1);
     assert.equal(await page.locator('.task[data-key="winter_offen_13"]').count(),0);
-    assert.equal(await page.locator('#shoppingList').getByText(/Kein Einkaufsauftrag/).count(),6);
+    assert.equal(await page.locator('#shoppingList').getByText(/Kein Einkaufsauftrag/).count(),7);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    await view('tasks');
+    assert.equal(await page.locator('[data-check-id^="ready_"]').count(),17);
+    assert.ok(await page.isVisible('#festivalProgress'));
+    await page.evaluate(()=>APP.toggleTask('hyp_buy'));
+    assert.equal(await page.evaluate(()=>_shopping.drinks_hypocras.bought),true);
+    await page.evaluate(()=>APP.toggleShoppingBought('drinks_hypocras',false));
+    assert.equal(await page.evaluate(()=>_taskData.hyp_buy.done),false);
     await view('work');
     await page.waitForSelector('#workSelect');
     assert.equal(await page.inputValue('#workSelect'),'winter_wimpel');
+    await page.fill('#flagExtra','30');
     assert.match(await page.innerText('#quote1'),/52,20/);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await page.fill('#workForm [name=plan]','21');

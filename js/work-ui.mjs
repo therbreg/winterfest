@@ -13,7 +13,7 @@ export function initWork(container,app){
  root.innerHTML=`
  <div class="codex-page-heading"><p class="folio-label">Organisation · 11</p><h2>Arbeitszeitplanung</h2>
  <p>Eine Stunde zu dritt sind drei Personenstunden. Alle Zeiten in der Übersicht zählen die Arbeit des gesamten Teams.</p></div>
- <div class="work-controls"><label>Umfang<select id="workScope"><option value="craft">Bastelprojekte</option><option value="all">Alle Aufgaben</option><option value="planned">Aufgaben mit Zeitangaben</option></select></label>
+ <div class="work-controls"><label>Umfang<select id="workScope"><option value="craft">Bastelprojekte ohne Extras</option><option value="optional">Optionale Aufgaben</option><option value="all">Alle Aufgaben</option><option value="planned">Aufgaben mit Zeitangaben</option></select></label>
  <label>Teamstunden pro Woche<input type="number" id="workWeek" min="0" max="1000" step="any" value="8"></label>
  <button type="button" class="codex-quiet" id="jumpFlags">Wimpel · Kaufen oder nähen? ↓</button></div>
  <div id="workSummary" aria-live="polite"></div>
@@ -36,9 +36,9 @@ export function initWork(container,app){
  <p>244 Dreiecke à 22 × 30 cm sind genäht. Zwei Personen haben zugeschnitten, eine hat genäht. Fünf Stunden zu dritt ergeben 15 Personenstunden. Das Aufspannen auf Juteschnur steht noch aus.</p>
  <div class="work-controls"><label>Lücke in cm<input type="number" id="flagGap" value="20" min="0" max="200" step="any"></label>
  <label>Minuten je 10 aufspannen<input type="number" id="flagMinutes" value="10" min="0" max="300" step="any"></label>
- <label>Zusätzliche Kette in m<input type="number" id="flagExtra" value="30" min="0" max="1000" step="any"></label></div>
+ <label>Zusätzliche Kette in m<input type="number" id="flagExtra" value="0" min="0" max="1000" step="any"></label></div>
  <div id="flagBase"></div><h4>Angebote für die Zusatzstrecke</h4>
- <p>Deine Preisangaben, ohne Versand. Nutzbare Länge aller Ketten je Kaufpaket eintragen. Prüfe, wie viel davon nur Schnur ist.</p>
+ <p>Kein Zukauf vorgesehen. Deine Preisangaben, ohne Versand. Nutzbare Länge aller Ketten je Kaufpaket eintragen. Prüfe, wie viel davon nur Schnur ist.</p>
  <div id="flagOffers"></div><div id="flagVerdict" aria-live="polite"></div>
  <small>Nur eine Vergleichsrechnung. Sie ändert weder Einkaufs- und Zeitplan noch Budget. Für die Zusatzstrecke ist die benötigte Länge inklusive deiner Reserve einzutragen. Das Aufhängen vor Ort kommt bei beiden Varianten hinzu.</small></section>`;
  container.append(root);
@@ -85,7 +85,7 @@ export function initWork(container,app){
  };
  function paint(){
   const weekly=q('workWeek').valueAsNumber,scope=q('workScope').value;
-  const subset=tasks.filter(t=>{const e=effort(t);return scope==='all'||(scope==='craft'?e.craft:e.plan!=null||e.spent!=null)});
+  const subset=tasks.filter(t=>{const e=effort(t);return scope==='optional'?t.prio==='prio-3':scope==='all'||(scope==='craft'?e.craft&&t.prio!=='prio-3':e.plan!=null||e.spent!=null)});
   const w=workload(subset,berlinDate(),weekly);
   const max=Math.max(1,...Array.from(w.phases.values(),p=>p.hours));
   const cards=[['Gesamtplan',h(w.plan)],['Geleistet',h(w.spent)],['Rest geschätzt',h(w.left)],['Noch zu prüfen',w.missing]];

@@ -44,7 +44,7 @@ export function daysUntil(date, today = berlinDate()) {
 }
 export function overview(phases, state, today = berlinDate()) {
   const tasks = taskModel(phases, state.tasks, state.customTasks);
-  const open = tasks.filter(row => !doneTask(row));
+  const open = tasks.filter(row => !doneTask(row)&&row.prio!=='prio-3');
   const done = tasks.filter(doneTask);
   const assets = activeAssets(state.assets);
   const focus = records(state.pins).filter(row => row.category === 'Fokus').sort((a,b) => (b.updatedAt || b.ts || 0) - (a.updatedAt || a.ts || 0))[0];

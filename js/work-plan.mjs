@@ -2,6 +2,12 @@ import {doneTask, daysUntil} from './hub-model.mjs';
 
 // Provisional person-hours and team sizes, not recorded work or confirmed assignments.
 const estimates={
+ cord_check:[0.5,1],shield_stock:[1,1],cards_order:[1,1],linen_make:[4,1],quest_sets:[4,2],
+ review_schabracken_measure:[1,2],review_schabracken_cutplan:[1,1],review_schabracken_buy:[1,1],review_schabracken_test:[2,2],
+ deko_winter_layout:[2,1],deko_material_plan:[2,1],larp_production:[4,2],winter_offen_9:[2,2],deko_april_production:[2,2],coord_pavilion:[3,2],
+ custom_potion_glass_clean:[1,1],custom_potion_glass_deco_fill:[2,1],custom_potion_glass_drink_plan:[1,1],
+ custom_potion_glass_drink_prep:[0.5,1],custom_potion_glass_fill_drinks:[1,2],custom_potion_glass_station:[1,1],
+ custom_potion_glass_buy_filling:[1,1],custom_potion_glass_labels:[2,1],
  winter_wimpel:[19,1],winter_banner:[6,2],winter_opfersteine:[2,1],
  winter_holzschilder:[3,1],winter_questschild:[1,1],winter_muehlebrett:[2,1],
  winter_fotopranger:[10,2],winter_offen_0:[8,2],winter_offen_1:[1,1],

@@ -86,6 +86,7 @@
 import {renderPanel} from './js/task-panel.mjs';
 import {taskModel} from './js/hub-model.mjs';
 import {buildProjectPlan} from './js/project-plan.mjs';
+import {currentItems} from "./js/festival.mjs";
 import { activeAssets as selectActiveAssets } from "./js/hub-model.mjs";
 import { optionalAssets as selectOptionalAssets } from "./js/hub-model.mjs";
 import {ensureProjectReview} from "./js/project-review.mjs";
@@ -1546,9 +1547,9 @@ if(new URLSearchParams(location.search).get('embedded')!=='1'){
   });
  }
 }
-onValue(ref(db,dbPath("assets")),s=>{assets=s.val()||{};render();sync("Firebase verbunden","ok");},e=>sync("Firebase-Fehler: "+e.message,"err"));
-onValue(ref(db,dbPath("budget")),s=>{budget=s.val()||{};render();});
-onValue(ref(db,dbPath("shopping")),s=>{shopping=s.val()||{};render();});
+onValue(ref(db,dbPath("assets")),s=>{assets=currentItems(s.val()||{});render();sync("Firebase verbunden","ok");},e=>sync("Firebase-Fehler: "+e.message,"err"));
+onValue(ref(db,dbPath("budget")),s=>{budget=currentItems(s.val()||{});render();});
+onValue(ref(db,dbPath("shopping")),s=>{shopping=currentItems(s.val()||{});render();});
 // The integrated view must never add a second seed/migration entrypoint.
 // Standalone behavior and all historical migration markers remain unchanged.
 if (new URLSearchParams(location.search).get("embedded") !== "1") {
